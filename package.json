@@ -1,0 +1,15 @@
+{
+  "name": "rework",
+  "version": "1.0.0",
+  "description": "Static web server for the site rework",
+  "scripts": {
+    "start": "http-server . -p 8081 -c-1 -o /index.html"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  }
+}

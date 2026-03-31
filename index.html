@@ -18,6 +18,28 @@
 html{font-size:14px;}
 body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:100vh;}
 
+/* AUTH */
+.auth-shell{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;}
+.auth-card{width:min(460px,100%);background:linear-gradient(180deg,#fbf8f2,#f2ede3);border:1.5px solid var(--border);border-radius:18px;box-shadow:0 18px 60px rgba(28,26,21,.12);overflow:hidden;}
+.auth-top{padding:24px 24px 18px;background:linear-gradient(135deg,#1c1a15,#2b3129);color:#f5f2eb;}
+.auth-kicker{font-size:10px;letter-spacing:2px;color:#a9b0a4;margin-bottom:8px;}
+.auth-title{font-family:var(--display);font-size:28px;font-weight:800;line-height:1.05;}
+.auth-sub{font-size:11px;letter-spacing:1px;color:#c8c4bb;margin-top:10px;line-height:1.6;}
+.auth-body{padding:22px 24px 24px;}
+.auth-grid{display:grid;gap:12px;}
+.auth-field label{display:block;font-size:9px;letter-spacing:2px;color:var(--ink-faint);text-transform:uppercase;margin-bottom:6px;}
+.auth-input{width:100%;background:var(--bg);border:1.5px solid var(--border);border-radius:9px;color:var(--ink);font-family:var(--mono);font-size:13px;padding:10px 12px;transition:border-color .2s, box-shadow .2s;}
+.auth-input:focus{outline:none;border-color:var(--blue-mid);box-shadow:0 0 0 3px rgba(45,106,159,.08);}
+.auth-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;}
+.auth-msg{min-height:18px;font-size:11px;letter-spacing:.4px;color:var(--ink-faint);margin-top:12px;}
+.auth-msg.error{color:var(--red);}
+.auth-msg.success{color:var(--green);}
+.auth-note{font-size:10px;color:var(--ink-faint);line-height:1.6;margin-top:14px;}
+.header-spacer{flex:1;}
+.header-auth{display:flex;align-items:center;gap:10px;padding-left:16px;border-left:1px solid #333;flex-shrink:0;}
+.auth-user{font-size:10px;letter-spacing:1px;color:#b8b1a4;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+@media(max-width:980px){.header{flex-wrap:wrap;padding-bottom:10px;}.header-auth{width:100%;border-left:none;padding-left:0;padding-top:8px;}.header-spacer{display:none;}}
+
 /* HEADER */
 .header{background:var(--ink);color:#f5f2eb;padding:0 24px;display:flex;align-items:stretch;position:sticky;top:0;z-index:200;box-shadow:0 2px 12px rgba(0,0,0,.25);}
 .hbrand{display:flex;align-items:center;gap:12px;padding:12px 20px 12px 0;border-right:1px solid #333;margin-right:16px;flex-shrink:0;}
@@ -281,6 +303,34 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
 </head>
 <body>
 
+<div id="authShell" class="auth-shell" style="display:none;">
+  <div class="auth-card">
+    <div class="auth-top">
+      <div class="auth-kicker">SHARED ACCESS</div>
+      <div class="auth-title">Sign in to the grow log</div>
+      <div class="auth-sub">Use an account already created in Supabase. Shared room data loads after authentication.</div>
+    </div>
+    <div class="auth-body">
+      <div class="auth-grid">
+        <div class="auth-field">
+          <label for="authEmail">Email</label>
+          <input id="authEmail" class="auth-input" type="email" autocomplete="username" placeholder="grower@company.com">
+        </div>
+        <div class="auth-field">
+          <label for="authPassword">Password</label>
+          <input id="authPassword" class="auth-input" type="password" autocomplete="current-password" placeholder="Password">
+        </div>
+      </div>
+      <div class="auth-actions">
+        <button class="btn btn-b" onclick="signInWithPassword()">Sign In</button>
+      </div>
+      <div id="authMsg" class="auth-msg"></div>
+      <div class="auth-note">Accounts are managed in Supabase. If someone needs access, create the user there first.</div>
+    </div>
+  </div>
+</div>
+
+<div id="appShell" style="display:none;">
 <div class="header">
   <div class="hbrand">
     <div class="hicon">💧</div>
@@ -298,6 +348,11 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
     <button class="nav-btn"        id="navcalendar" onclick="showTab('calendar')">📅 CALENDAR</button>
     <button class="nav-btn"        id="navsetup"    onclick="showTab('setup')">⚙ ROOM SETUP</button>
   </nav>
+  <div class="header-spacer"></div>
+  <div class="header-auth">
+    <span class="auth-user" id="authUserLabel"></span>
+    <button class="btn btn-g btn-sm" onclick="signOutUser()" style="color:#ddd;border-color:#555;">Sign Out</button>
+  </div>
 </div>
 
 <div class="main">
@@ -666,20 +721,192 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
       <button class="btn btn-b" onclick="saveTask()" style="flex:1">SAVE TASK</button>
       <button class="btn btn-g" onclick="closeModal()">CANCEL</button>
     </div>
-  </div>
+</div>
 </div>
 
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // ============ STATE ============
 const ROOMS=[102,103,104,105,106,107,109,110,111,112,113,114];
 const DAYS=60, WIN=10;
+const SUPABASE_URL='https://hpmcfciozyfgrdahiyjs.supabase.co';
+const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhwbWNmY2lvenlmZ3JkYWhpeWpzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5MTEyNTAsImV4cCI6MjA5MDQ4NzI1MH0.FqjxG3dLh0oQuTnuVf27QxzWQkVHgugaumDF3NGIUSQ';
+const SUPABASE_TABLE='app_state';
+const SUPABASE_ROW_ID='main';
+
+var supabaseClient=null;
+var currentSession=null;
+var hasBooted=false;
+
+function hasSupabaseConfig(){
+  return SUPABASE_URL&&SUPABASE_ANON_KEY
+    && SUPABASE_URL!=='YOUR_SUPABASE_URL'
+    && SUPABASE_ANON_KEY!=='YOUR_SUPABASE_ANON_KEY';
+}
+
+if(hasSupabaseConfig()&&window.supabase&&window.supabase.createClient){
+  supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+}
 
 var store={config:{},logs:[]};
-try{var raw=localStorage.getItem('irrLog_v4');if(raw)store=JSON.parse(raw);}catch(e){}
-if(!store.config)store.config={};
-if(!store.logs)store.logs=[];
+// localStorage fallback disabled; Supabase is the only persistence layer.
+// try{var raw=localStorage.getItem('irrLog_v4');if(raw)store=JSON.parse(raw);}catch(e){}
+normalizeStore();
 
-function save(){try{localStorage.setItem('irrLog_v4',JSON.stringify(store));}catch(e){}}
+function normalizeStore(){
+  if(!store||typeof store!=='object')store={};
+  if(!store.config)store.config={};
+  if(!store.logs)store.logs=[];
+  if(!store.tasks)store.tasks=[];
+  if(!store.flipDates)store.flipDates={};
+}
+
+function setAuthMessage(msg,type){
+  var el=document.getElementById('authMsg');
+  if(!el)return;
+  el.textContent=msg||'';
+  el.className='auth-msg'+(type?' '+type:'');
+}
+
+function updateAuthUserLabel(){
+  var el=document.getElementById('authUserLabel');
+  if(!el)return;
+  el.textContent=currentSession&&currentSession.user?currentSession.user.email:'';
+}
+
+function showAuthShell(){
+  var auth=document.getElementById('authShell');
+  var app=document.getElementById('appShell');
+  if(auth)auth.style.display='';
+  if(app)app.style.display='none';
+}
+
+function showAppShell(){
+  var auth=document.getElementById('authShell');
+  var app=document.getElementById('appShell');
+  if(auth)auth.style.display='none';
+  if(app)app.style.display='';
+  updateAuthUserLabel();
+}
+
+async function signInWithPassword(){
+  if(!supabaseClient){setAuthMessage('Supabase is not configured.','error');return;}
+  var email=document.getElementById('authEmail')?document.getElementById('authEmail').value.trim():'';
+  var password=document.getElementById('authPassword')?document.getElementById('authPassword').value:'';
+  if(!email||!password){setAuthMessage('Enter your email and password.','error');return;}
+  setAuthMessage('Signing in...');
+  var res=await supabaseClient.auth.signInWithPassword({email:email,password:password});
+  if(res.error){setAuthMessage(res.error.message||'Sign-in failed.','error');return;}
+  setAuthMessage('');
+}
+
+async function signOutUser(){
+  if(!supabaseClient)return;
+  await supabaseClient.auth.signOut();
+}
+
+async function loadRemoteStore(){
+  if(!supabaseClient||!currentSession)return false;
+  var res=await supabaseClient
+    .from(SUPABASE_TABLE)
+    .select('data')
+    .eq('id',SUPABASE_ROW_ID)
+    .maybeSingle();
+  if(res.error)throw res.error;
+  if(res.data&&res.data.data){
+    store=res.data.data;
+    normalizeStore();
+    // localStorage cache disabled.
+    // try{localStorage.setItem('irrLog_v4',JSON.stringify(store));}catch(e){}
+    return true;
+  }
+  return false;
+}
+
+async function syncRemoteStore(){
+  if(!supabaseClient||!currentSession)return;
+  var payload={
+    id:SUPABASE_ROW_ID,
+    data:store,
+    updated_at:new Date().toISOString()
+  };
+  var res=await supabaseClient
+    .from(SUPABASE_TABLE)
+    .upsert(payload,{onConflict:'id'});
+  if(res.error)throw res.error;
+}
+
+async function initStore(){
+  try{
+    var loaded=await loadRemoteStore();
+    if(!loaded&&supabaseClient&&(store.logs.length||Object.keys(store.config).length||store.tasks.length||Object.keys(store.flipDates).length)){
+      save();
+    }
+  }catch(err){
+    console.error('Supabase load failed',err);
+  }
+  if(!hasBooted){
+    bootApp();
+    hasBooted=true;
+  }else{
+    renderRoomTabs();renderDayPills();renderZoneRows();renderECRows();renderControllers();loadForm();updateSubs();
+  }
+}
+
+async function handleSession(session){
+  currentSession=session||null;
+  if(!currentSession){
+    hasBooted=false;
+    showAuthShell();
+    updateAuthUserLabel();
+    setAuthMessage('');
+    return;
+  }
+  showAppShell();
+  updateAuthUserLabel();
+  setAuthMessage('');
+  await initStore();
+}
+
+async function initAuth(){
+  if(!supabaseClient){
+    showAppShell();
+    if(!hasBooted){
+      bootApp();
+      hasBooted=true;
+    }
+    return;
+  }
+  supabaseClient.auth.onAuthStateChange(function(event,session){
+    handleSession(session);
+  });
+  var res=await supabaseClient.auth.getSession();
+  if(res.error){
+    console.error('Supabase auth session load failed',res.error);
+    showAuthShell();
+    setAuthMessage('Unable to load your session.','error');
+    return;
+  }
+  await handleSession(res.data?res.data.session:null);
+}
+
+function save(){
+  normalizeStore();
+  // localStorage cache disabled.
+  // try{localStorage.setItem('irrLog_v4',JSON.stringify(store));}catch(e){}
+  if(supabaseClient){
+    syncRemoteStore().catch(function(err){
+      console.error('Supabase sync failed',err);
+    });
+  }
+}
+
+function bootApp(){
+  renderRoomTabs();renderDayPills();renderZoneRows();renderECRows();renderControllers();loadForm();updateSubs();
+  renderECRows();
+}
+
 function cfg(r){return store.config[r]||{zones:4,zoneNames:['Zone 1','Zone 2','Zone 3','Zone 4']};}
 function getLog(r,d){return store.logs.find(function(l){return l.room===r&&l.day===d;})||null;}
 function chr(i){return String.fromCharCode(65+i);}
@@ -2002,8 +2229,7 @@ function renderCtrlCountGrid(){
 }
 
 // ============ BOOT ============
-renderRoomTabs();renderDayPills();renderZoneRows();renderECRows();renderControllers();loadForm();updateSubs();
-renderECRows();
+initAuth();
 </script>
 </body>
 </html>
