@@ -256,6 +256,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
 .cal-chip:hover{opacity:.8;}
 .cal-chip.done{opacity:.45;text-decoration:line-through;}
 .cal-chip.cycle{font-size:7px;letter-spacing:.3px;}
+.cal-chip.sync-disabled{opacity:.35;pointer-events:none;cursor:not-allowed;}
 /* Collapse cycle chips — show dots only, expand on hover */
 .cal-cell .cal-chip.cycle{max-width:100%;}
 @media(max-width:1100px){.cal-chip.cycle{overflow:hidden;white-space:nowrap;}}
@@ -271,6 +272,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
 .gantt-bar{position:absolute;top:6px;bottom:6px;left:0;right:0;border-radius:2px;opacity:.25;}
 .gantt-task-dot{position:absolute;top:50%;transform:translateY(-50%);width:10px;height:10px;border-radius:50%;border:2px solid #fff;cursor:pointer;z-index:2;left:50%;margin-left:-5px;}
 .gantt-task-dot.done{opacity:.4;}
+.gantt-task-dot.sync-disabled{opacity:.35;pointer-events:none;cursor:not-allowed;}
 /* ADD TASK MODAL */
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:500;display:flex;align-items:center;justify-content:center;}
 .modal-box{background:var(--surface);border:1.5px solid var(--border);border-radius:13px;padding:24px;width:420px;max-width:95vw;box-shadow:0 8px 40px rgba(0,0,0,.25);}
@@ -286,12 +288,14 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
 .task-row:hover{background:var(--blue-light);}
 .task-row.done-row{opacity:.5;}
 .task-cb{width:16px;height:16px;cursor:pointer;accent-color:var(--teal);flex-shrink:0;}
+.task-cb:disabled{opacity:.35;cursor:not-allowed;}
 .task-chip-color{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
 .task-type{font-size:10px;letter-spacing:.5px;color:var(--ink-mid);}
 .task-room-badge{font-size:9px;background:var(--blue-light);color:var(--blue);padding:1px 6px;border-radius:3px;font-family:var(--mono);}
 .task-date-lbl{font-size:10px;color:var(--ink-faint);margin-left:auto;white-space:nowrap;}
 .task-delete{width:20px;height:20px;border-radius:4px;border:none;background:none;color:var(--ink-ghost);cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0;}
 .task-delete:hover{background:#fde8e8;color:var(--red);}
+.task-delete:disabled{opacity:.35;cursor:not-allowed;background:none;color:var(--ink-ghost);}
 /* LEGEND */
 .cal-legend{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:10px 14px;border-top:1px solid var(--border);font-size:10px;color:var(--ink-faint);}
 .cal-legend-dot{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:4px;}
@@ -783,6 +787,7 @@ var currentSession=null;
 var hasBooted=false;
 var cloudSyncTimer=null;
 var syncInFlight=false;
+var hasUnsyncedChanges=false;
 
 function hasSupabaseConfig(){
   return SUPABASE_URL&&SUPABASE_ANON_KEY
@@ -794,7 +799,11 @@ if(hasSupabaseConfig()&&window.supabase&&window.supabase.createClient){
   supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 }
 
-var store={config:{},logs:[]};
+function createEmptyStore(){
+  return {config:{},logs:{},tasks:{},flipDates:{},ecRange:{min:4,max:6}};
+}
+
+var store=createEmptyStore();
 // localStorage fallback disabled; Supabase is the only persistence layer.
 // try{var raw=localStorage.getItem('irrLog_v4');if(raw)store=JSON.parse(raw);}catch(e){}
 normalizeStore();
@@ -802,9 +811,33 @@ normalizeStore();
 function normalizeStore(){
   if(!store||typeof store!=='object')store={};
   if(!store.config)store.config={};
-  if(!store.logs)store.logs=[];
-  if(!store.tasks)store.tasks=[];
+  if(Array.isArray(store.logs)){
+    var legacyLogs={};
+    store.logs.forEach(function(log){
+      if(!log)return;
+      legacyLogs[logKey(log.room,log.day)]=log;
+    });
+    store.logs=legacyLogs;
+  }
+  if(!store.logs||typeof store.logs!=='object')store.logs={};
+  if(Array.isArray(store.tasks)){
+    var legacyTasks={};
+    store.tasks.forEach(function(task){
+      if(!task||!task.id)return;
+      legacyTasks[task.id]=task;
+    });
+    store.tasks=legacyTasks;
+  }
+  if(!store.tasks||typeof store.tasks!=='object')store.tasks={};
   if(!store.flipDates)store.flipDates={};
+  if(!store.ecRange||typeof store.ecRange!=='object')store.ecRange={min:4,max:6};
+  if(typeof store.ecRange.min!=='number')store.ecRange.min=parseFloat(store.ecRange.min)||4;
+  if(typeof store.ecRange.max!=='number')store.ecRange.max=parseFloat(store.ecRange.max)||6;
+}
+
+function resetStore(){
+  store=createEmptyStore();
+  hasUnsyncedChanges=false;
 }
 
 function setAuthMessage(msg,type){
@@ -839,10 +872,12 @@ function setCloudSyncStatus(msg,mode){
 }
 
 function showSyncingStatus(){
+  hasUnsyncedChanges=true;
   setCloudSyncStatus('Syncing to cloud...','syncing');
 }
 
 function showSyncedStatus(){
+  hasUnsyncedChanges=false;
   setCloudSyncStatus('Synced to cloud','synced');
   cloudSyncTimer=setTimeout(function(){
     setCloudSyncStatus('','');
@@ -860,6 +895,12 @@ function getSyncErrorMessage(err){
 function setSaveButtonsDisabled(disabled){
   document.querySelectorAll('.js-save-btn').forEach(function(btn){
     btn.disabled=!!disabled;
+  });
+  document.querySelectorAll('.js-sync-mutation').forEach(function(el){
+    if('disabled' in el)el.disabled=!!disabled;
+    el.classList.toggle('sync-disabled',!!disabled);
+    if(disabled)el.setAttribute('aria-disabled','true');
+    else el.removeAttribute('aria-disabled');
   });
 }
 
@@ -905,7 +946,11 @@ async function signInWithPassword(){
 
 async function signOutUser(){
   if(!supabaseClient)return;
-  await supabaseClient.auth.signOut();
+  var res=await supabaseClient.auth.signOut();
+  if(res&&res.error){
+    setCloudSyncStatus(res.error.message||'Sign-out failed','failed');
+    return;
+  }
 }
 
 async function loadRemoteStore(){
@@ -942,11 +987,12 @@ async function syncRemoteStore(){
 async function initStore(){
   try{
     var loaded=await loadRemoteStore();
-    if(!loaded&&supabaseClient&&(store.logs.length||Object.keys(store.config).length||store.tasks.length||Object.keys(store.flipDates).length)){
-      save();
-    }
+    if(!loaded)throw new Error('Unable to load cloud data.');
   }catch(err){
     console.error('Supabase load failed',err);
+    showAuthShell();
+    setAuthMessage('Unable to load your data. Refresh the page and try logging in again.','error');
+    return false;
   }
   if(!hasBooted){
     bootApp();
@@ -954,21 +1000,25 @@ async function initStore(){
   }else{
     renderRoomTabs();renderDayPills();renderZoneRows();renderECRows();renderControllers();loadForm();updateSubs();
   }
+  return true;
 }
 
 async function handleSession(session){
   currentSession=session||null;
   if(!currentSession){
+    var lostUnsyncedChanges=hasUnsyncedChanges;
+    resetStore();
     hasBooted=false;
     showAuthShell();
     updateAuthUserLabel();
-    setAuthMessage('');
+    setAuthMessage(lostUnsyncedChanges?'Your session expired unexpectedly. Unsynced changes may have been lost.':'','error');
     return;
   }
   showAppShell();
   updateAuthUserLabel();
   setAuthMessage('');
-  await initStore();
+  var loaded=await initStore();
+  if(!loaded)return;
 }
 
 async function initAuth(){
@@ -998,19 +1048,28 @@ function save(){
   // localStorage cache disabled.
   // try{localStorage.setItem('irrLog_v4',JSON.stringify(store));}catch(e){}
   if(supabaseClient&&currentSession){
+    hasUnsyncedChanges=true;
     syncRemoteStoreOnce().catch(function(err){
       console.error('Supabase sync failed',err);
-      setCloudSyncStatus(getSyncErrorMessage(err),'failed');
+      var msg=getSyncErrorMessage(err);
+      setCloudSyncStatus(msg,'failed');
+      hasUnsyncedChanges=true;
     });
   }
 }
+
+window.addEventListener('beforeunload',function(event){
+  if(!hasUnsyncedChanges)return;
+  event.preventDefault();
+  event.returnValue='Changes may not be saved.';
+});
 
 function syncCurrentSelectionOnBoot(){
   var cycleDay=getRoomCycleDay(curRoom);
   if(cycleDay){
     curDay=cycleDay;
   } else {
-    var latest=store.logs
+    var latest=getLogsArray()
       .filter(function(l){return l.room===curRoom;})
       .sort(function(a,b){return b.day-a.day;})[0];
     if(latest)curDay=latest.day;
@@ -1026,7 +1085,10 @@ function bootApp(){
 }
 
 function cfg(r){return store.config[r]||{zones:4,zoneNames:['Zone 1','Zone 2','Zone 3','Zone 4']};}
-function getLog(r,d){return store.logs.find(function(l){return l.room===r&&l.day===d;})||null;}
+function logKey(room,day){return room+'_'+day;}
+function getLogsArray(){return Object.values(store.logs||{});}
+function getLog(r,d){return (store.logs&&store.logs[logKey(r,d)])||null;}
+function getTasksArray(){return Object.values(store.tasks||{});}
 function chr(i){return String.fromCharCode(65+i);}
 function escapeHtml(v){
   return String(v==null?'':v)
@@ -1116,7 +1178,7 @@ function getRoomCycleDay(r){
 }
 function renderRoomTabs(){
   document.getElementById('roomTabs').innerHTML=ROOMS.map(function(r){
-    var has=store.logs.some(function(l){return l.room===r;});
+    var has=getLogsArray().some(function(l){return l.room===r;});
     var cd=getRoomCycleDay(r);
     var dayBadge=cd?'<span style="font-size:9px;opacity:.75;letter-spacing:.5px;margin-left:2px;">D'+cd+'</span>':'';
     return '<div class="room-tab'+(r===curRoom?' active':'')+(has?' has-data':'')+'" onclick="pickRoom('+r+')"><div class="dot"></div>RM '+r+dayBadge+'</div>';
@@ -1138,7 +1200,7 @@ function renderDayPills(){
   var end=Math.min(winStart+WIN-1,DAYS);
   var h='';
   for(var d=winStart;d<=end;d++){
-    var logged=store.logs.some(function(l){return l.room===curRoom&&l.day===d;});
+    var logged=!!getLog(curRoom,d);
     h+='<div class="dpill'+(d===curDay?' active':'')+(logged?' logged':'')+'" onclick="pickDay('+d+')">'+d+'</div>';
   }
   document.getElementById('dpills').innerHTML=h;
@@ -1175,7 +1237,7 @@ function renderZoneRows(){
 
 // Helper: find most recent prior log for a room before a given day
 function getPriorLog(room, beforeDay){
-  return store.logs
+  return getLogsArray()
     .filter(function(l){return l.room===room && l.day<beforeDay;})
     .sort(function(a,b){return b.day-a.day;})[0] || null;
 }
@@ -1289,7 +1351,7 @@ function loadForm(){
     if(log.notes)document.getElementById('eNotes').value=log.notes;
   } else {
     // No entry for this day — default env fields from most recent prior logged day
-    var prior=store.logs
+    var prior=getLogsArray()
       .filter(function(l){return l.room===curRoom&&l.day<curDay&&l.env;})
       .sort(function(a,b){return b.day-a.day;})[0];
     if(prior&&prior.env){
@@ -1350,7 +1412,6 @@ function saveLog(){
     co2:document.getElementById('eCO2').value
   };
   var notes=document.getElementById('eNotes').value;
-  store.logs=store.logs.filter(function(l){return!(l.room===curRoom&&l.day===curDay);});
   // collect EC runoff
   var c3=cfg(curRoom),n3=c3.zones||4,sc3=ecSampleCount(),ecRunoff=[];
   for(var k=0;k<n3;k++){
@@ -1362,7 +1423,7 @@ function saveLog(){
     ecRunoff.push({samples:samples});
   }
   var ctrl=readControllers();
-  store.logs.push({room:curRoom,day:curDay,zones:zones,ecRunoff:ecRunoff,env:env,notes:notes,ctrl:ctrl,ts:Date.now()});
+  store.logs[logKey(curRoom,curDay)]={room:curRoom,day:curDay,zones:zones,ecRunoff:ecRunoff,env:env,notes:notes,ctrl:ctrl,ts:Date.now()};
   save();
   renderDayPills();renderRoomTabs();
   ['sm1','sm2','sm3','sm4'].forEach(function(id){
@@ -1447,8 +1508,12 @@ function saveSetup(){
 
 // ============ RESET ROOM ============
 function confirmReset(r){
-  if(!confirm('Reset Room '+r+'?\n\nThis will permanently delete all '+store.logs.filter(function(l){return l.room===r;}).length+' log entries for this room and restart from Day 1.\n\nThis cannot be undone.')){return;}
-  store.logs=store.logs.filter(function(l){return l.room!==r;});
+  if(syncInFlight)return;
+  if(!confirm('Reset Room '+r+'?\n\nThis will permanently delete all '+getLogsArray().filter(function(l){return l.room===r;}).length+' log entries for this room and restart from Day 1.\n\nThis cannot be undone.')){return;}
+  Object.keys(store.logs||{}).forEach(function(key){
+    var log=store.logs[key];
+    if(log&&log.room===r)delete store.logs[key];
+  });
   save();
   if(curRoom===r){curDay=1;winStart=1;renderDayPills();loadForm();}
   renderRoomTabs();
@@ -1458,7 +1523,7 @@ function confirmReset(r){
 // ============ OVERVIEW ============
 function renderOverview(){
   document.getElementById('ovGrid').innerHTML=ROOMS.map(function(r){
-    var rl=store.logs.filter(function(l){return l.room===r;});
+    var rl=getLogsArray().filter(function(l){return l.room===r;});
     var logged=rl.length, pct=Math.round(logged/DAYS*100);
     var c=cfg(r);
     var last=rl.slice().sort(function(a,b){return b.day-a.day;})[0];
@@ -1471,7 +1536,7 @@ function renderOverview(){
       +'<div class="pl"><span>'+pct+'% complete</span><span>'+(DAYS-logged)+' left</span></div>'
       +(last?'<div style="margin-top:8px;font-size:9px;letter-spacing:1.5px;color:var(--ink-faint);margin-bottom:4px">LAST ENTRY — DAY '+last.day+'</div>'+zh:zh)
       +'<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">'
-      +'<button class="btn btn-sm" onclick="confirmReset('+r+')" style="background:#3d1515;color:#e07070;border:1px solid #8b1a1a;font-size:10px;padding:5px 12px;">&#9100; HARVEST RESET</button>'
+      +'<button class="btn btn-sm js-sync-mutation" onclick="confirmReset('+r+')" style="background:#3d1515;color:#e07070;border:1px solid #8b1a1a;font-size:10px;padding:5px 12px;">&#9100; HARVEST RESET</button>'
       +'</div>'
       +'</div></div>';
   }).join('');
@@ -1487,7 +1552,7 @@ function buildHFilters(){
 function renderHistory(){
   var rf=document.getElementById('hRoom')?document.getElementById('hRoom').value:'';
   var df=document.getElementById('hDay')?document.getElementById('hDay').value:'';
-  var data=store.logs.filter(function(l){
+  var data=getLogsArray().filter(function(l){
     return(!rf||l.room==rf)&&(!df||l.day==df);
   }).sort(function(a,b){return a.room-b.room||a.day-b.day;});
   if(!data.length){document.getElementById('histBody').innerHTML='<tr><td colspan="12" class="nodata">No entries found</td></tr>';return;}
@@ -1546,7 +1611,7 @@ function renderNotes(){
   var rf=document.getElementById('nvRoom')?document.getElementById('nvRoom').value:'';
   var df=document.getElementById('nvDay')?document.getElementById('nvDay').value:'';
   var srt=document.getElementById('nvSort')?document.getElementById('nvSort').value:'rd';
-  var data=store.logs.filter(function(l){return(!rf||l.room==rf)&&(!df||l.day==df);});
+  var data=getLogsArray().filter(function(l){return(!rf||l.room==rf)&&(!df||l.day==df);});
   if(srt==='rd')data.sort(function(a,b){return a.room-b.room||a.day-b.day;});
   else if(srt==='dr')data.sort(function(a,b){return a.day-b.day||a.room-b.room;});
   else data.sort(function(a,b){return(b.ts||0)-(a.ts||0);});
@@ -1610,7 +1675,7 @@ function renderNotes(){
 // ============ EXPORT CSV ============
 function exportCSV(){
   var rows=[['Room','Day','Zone','Duration (min)','EC-a','EC-b','EC-c','EC-d','EC AVG','PPFD','Temp (F)','RH%','CO2 (ppm)','Notes']];
-  store.logs.slice().sort(function(a,b){return a.room-b.room||a.day-b.day;}).forEach(function(log){
+  getLogsArray().slice().sort(function(a,b){return a.room-b.room||a.day-b.day;}).forEach(function(log){
     var c=cfg(log.room);
     var n=Math.max((log.zones||[]).length,(log.ecRunoff||[]).length,c.zones||4);
     for(var i=0;i<n;i++){
@@ -1662,7 +1727,7 @@ function initECTab(){
 
 function renderECRoomTabs(){
   document.getElementById('ecRoomTabs').innerHTML=ROOMS.map(function(r){
-  var has=store.logs.some(function(l){return l.room===r&&l.ecRunoff&&l.ecRunoff.some(function(e){return !isNaN(ecAvgFromRecord(e));});});
+  var has=getLogsArray().some(function(l){return l.room===r&&l.ecRunoff&&l.ecRunoff.some(function(e){return !isNaN(ecAvgFromRecord(e));});});
     return '<div class="room-tab'+(r===ecRoom?' active':'')+(has?' has-data':'')+'" onclick="pickECRoom('+r+')">'
       +'<div class="dot"></div>RM '+r+'</div>';
   }).join('');
@@ -1953,7 +2018,7 @@ var TASK_TYPE_COLORS={
   'Reset':'#4a4638','Custom':'#2d6a9f'
 };
 
-if(!store.tasks)store.tasks=[];
+if(!store.tasks)store.tasks={};
 if(!store.flipDates)store.flipDates={};
 
 var calView='month';
@@ -1979,7 +2044,7 @@ function calGoToday(){
 }
 
 function initCalendar(){
-  if(!store.tasks)store.tasks=[];
+  if(!store.tasks)store.tasks={};
   if(!store.flipDates)store.flipDates={};
   setCalView(calView);
   renderCalendar();
@@ -2022,7 +2087,7 @@ function renderMonthView(y,m){
   var today=todayKey();
   // Tasks indexed by date
   var tasksByDate={};
-  (store.tasks||[]).forEach(function(t){
+  getTasksArray().forEach(function(t){
     if(!tasksByDate[t.date])tasksByDate[t.date]={};
     if(!tasksByDate[t.date][t.id])tasksByDate[t.date][t.id]=t;
   });
@@ -2068,11 +2133,11 @@ function renderMonthView(y,m){
           h+='</div>';
         }
                 // Show tasks for this day
-        var dayTasks=store.tasks.filter(function(t){return t.date===dk;});
+        var dayTasks=getTasksArray().filter(function(t){return t.date===dk;});
         dayTasks.forEach(function(t){
           var tc=TASK_TYPE_COLORS[t.type]||'#444';
           var label=escapeHtml((t.room?'RM'+t.room+' ':'')+t.type+(t.customName?' — '+t.customName:''));
-          h+='<span class="cal-chip'+(t.done?' done':'')+'" style="background:'+tc+'22;color:'+tc+';border-left:2px solid '+tc+';" onclick="toggleTaskDone(\''+t.id+'\')" title="'+escapeAttr(t.note||'')+'">'+label+'</span>';
+          h+='<span class="cal-chip js-sync-mutation'+(t.done?' done':'')+'" style="background:'+tc+'22;color:'+tc+';border-left:2px solid '+tc+';" onclick="toggleTaskDone(\''+t.id+'\')" title="'+escapeAttr(t.note||'')+'">'+label+'</span>';
         });
       }
       h+='</div>';
@@ -2123,10 +2188,10 @@ function renderGanttView(y,m){
       h+='<td class="gantt-day-cell" style="background:'+(bg||'transparent')+';'+(isT?'border-left:2px solid var(--blue);':'')+';" title="RM '+r+(cd?' Day '+cd:'')+'">'+
         (cd?'<div class="gantt-bar" style="background:'+col+'"></div>':'');
       // task dots
-      var dayTasks=store.tasks.filter(function(t){return t.date===dk&&(t.room==r||!t.room);});
+      var dayTasks=getTasksArray().filter(function(t){return t.date===dk&&(t.room==r||!t.room);});
       dayTasks.forEach(function(t){
         var tc=TASK_TYPE_COLORS[t.type]||'#444';
-        h+='<div class="gantt-task-dot'+(t.done?' done':'')+'" style="background:'+tc+';left:50%;margin-left:-5px;" title="'+escapeAttr(t.type+(t.note?' — '+t.note:''))+'" onclick="toggleTaskDone(\''+t.id+'\')"></div>';
+        h+='<div class="gantt-task-dot js-sync-mutation'+(t.done?' done':'')+'" style="background:'+tc+';left:50%;margin-left:-5px;" title="'+escapeAttr(t.type+(t.note?' — '+t.note:''))+'" onclick="toggleTaskDone(\''+t.id+'\')"></div>';
       });
       h+='</td>';
     }
@@ -2143,7 +2208,7 @@ function renderGanttView(y,m){
 }
 
 function renderTaskList(){
-  var tasks=(store.tasks||[]).slice().sort(function(a,b){return (a.date||'').localeCompare(b.date||'');});
+  var tasks=getTasksArray().slice().sort(function(a,b){return (a.date||'').localeCompare(b.date||'');});
   if(!tasks.length){
     document.getElementById('calTaskList').innerHTML='<div class="nodata" style="padding:28px">No tasks yet — use + ADD TASK to schedule.</div>';
     return;
@@ -2155,13 +2220,13 @@ function renderTaskList(){
     var overdue=!t.done&&t.date&&t.date<today;
     var label=escapeHtml(t.type+(t.customName?' — '+t.customName:''));
     h+='<div class="task-row'+(t.done?' done-row':'')+'">'
-      +'<input type="checkbox" class="task-cb"'+(t.done?' checked':'')+' onchange="toggleTaskDone(\''+t.id+'\')">'
+      +'<input type="checkbox" class="task-cb js-sync-mutation"'+(t.done?' checked':'')+' onchange="toggleTaskDone(\''+t.id+'\')">'
       +'<div class="task-chip-color" style="background:'+tc+'"></div>'
       +'<span class="task-type">'+label+'</span>'
       +(t.room?'<span class="task-room-badge">RM '+t.room+'</span>':'<span class="task-room-badge" style="background:#f0ede4;color:var(--ink-faint)">ALL</span>')
       +(t.note?'<span style="font-size:10px;color:var(--ink-faint);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+escapeHtml(t.note)+'</span>':'<span style="flex:1"></span>')
       +'<span class="task-date-lbl" style="color:'+(overdue?'var(--red)':t.done?'var(--ink-ghost)':'var(--ink-faint)')+';">'+(t.date||'—')+(overdue?' ⚠':'')+'</span>'
-      +'<button class="task-delete" onclick="deleteTask(\''+t.id+'\')">×</button>'
+      +'<button class="task-delete js-sync-mutation" onclick="deleteTask(\''+t.id+'\')">×</button>'
       +'</div>';
   });
   document.getElementById('calTaskList').innerHTML=h;
@@ -2191,21 +2256,22 @@ function saveTask(){
   var date=document.getElementById('mtDate').value;
   var note=document.getElementById('mtNote').value;
   if(!date){alert('Please select a date.');return;}
-  if(!store.tasks)store.tasks=[];
+  if(!store.tasks)store.tasks={};
   var id=editTaskId||(Date.now().toString(36)+Math.random().toString(36).slice(2));
-  store.tasks=store.tasks.filter(function(t){return t.id!==id;});
-  store.tasks.push({id:id,room:room?parseInt(room):'',type:type,customName:customName,date:date,note:note,done:false});
+  store.tasks[id]={id:id,room:room?parseInt(room):'',type:type,customName:customName,date:date,note:note,done:false};
   save();
   closeModal();
   renderCalendar();
   renderTaskList();
 }
 function toggleTaskDone(id){
-  var t=(store.tasks||[]).find(function(t){return t.id===id;});
+  if(syncInFlight)return;
+  var t=(store.tasks||{})[id];
   if(t){t.done=!t.done;save();renderCalendar();renderTaskList();}
 }
 function deleteTask(id){
-  store.tasks=(store.tasks||[]).filter(function(t){return t.id!==id;});
+  if(syncInFlight)return;
+  if(store.tasks&&store.tasks[id])delete store.tasks[id];
   save();renderCalendar();renderTaskList();
 }
 
@@ -2315,7 +2381,7 @@ function writeControllers(ctrl){
 }
 
 function getPriorCtrl(){
-  return store.logs
+  return getLogsArray()
     .filter(function(l){return l.room===curRoom&&l.day<curDay&&l.ctrl;})
     .sort(function(a,b){return b.day-a.day;})[0]||null;
 }
@@ -2411,3 +2477,5 @@ initAuth();
 </script>
 </body>
 </html>
+
+
