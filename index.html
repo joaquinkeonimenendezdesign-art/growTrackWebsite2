@@ -36,7 +36,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
 .auth-msg.success{color:var(--green);}
 .auth-note{font-size:10px;color:var(--ink-faint);line-height:1.6;margin-top:14px;}
 .header-spacer{flex:1;}
-.cloud-sync{font-size:11px;letter-spacing:.8px;color:#f5f2eb;opacity:0;transition:opacity .18s;color:#f5f2eb;white-space:nowrap;margin-right:14px;align-self:center;}
+.cloud-sync{font-size:11px;letter-spacing:.8px;color:#f5f2eb;opacity:0;transition:opacity .18s;color:#f5f2eb;white-space:nowrap;margin-right:14px;align-self:center;min-width:0;flex-shrink:1;overflow:hidden;text-overflow:ellipsis;}
 .cloud-sync.show{opacity:1;}
 .cloud-sync.synced{color:#7ee2a8;}
 .cloud-sync.failed{color:#ff8f8f;}
@@ -47,7 +47,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
 .account-menu{position:absolute;top:calc(100% + 10px);right:0;min-width:240px;background:#23211c;border:1px solid #3a372f;border-radius:12px;box-shadow:0 16px 36px rgba(0,0,0,.32);padding:10px;display:none;z-index:250;}
 .header-auth.open .account-menu{display:block;}
 .auth-user{font-size:10px;letter-spacing:1px;color:#b8b1a4;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 2px 10px;border-bottom:1px solid #343129;margin-bottom:10px;}
-@media(max-width:980px){.header{flex-wrap:wrap;padding-bottom:10px;}.header-auth{width:auto;border-left:none;padding-left:0;padding-top:8px;}.header-spacer{display:none;}.hnav-wrap{margin-left:0;}.cloud-sync{order:3;width:100%;margin:8px 0 0;align-self:auto;}}
+@media(max-width:760px){.header{flex-wrap:wrap;padding-bottom:10px;}.header-auth{width:auto;border-left:none;padding-left:0;padding-top:8px;}.header-spacer{display:none;}.hnav-wrap{margin-left:0;}.cloud-sync{order:3;width:100%;margin:8px 0 0;align-self:auto;overflow:visible;text-overflow:clip;}}
 
 /* HEADER */
 .header{background:var(--ink);color:#f5f2eb;padding:0 24px;display:flex;align-items:stretch;position:sticky;top:0;z-index:200;box-shadow:0 2px 12px rgba(0,0,0,.25);}
@@ -135,6 +135,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
 
 /* BUTTONS */
 .btn{padding:8px 17px;border-radius:7px;font-family:var(--mono);font-size:11px;letter-spacing:1.5px;cursor:pointer;border:none;transition:all .18s;display:inline-flex;align-items:center;gap:5px;}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none!important;filter:saturate(.6);}
 .btn-b{background:var(--blue);color:#fff;} .btn-b:hover{background:var(--blue-mid);transform:translateY(-1px);}
 .btn-t{background:var(--teal);color:#fff;} .btn-t:hover{opacity:.9;transform:translateY(-1px);}
 .btn-g{background:transparent;color:var(--ink-mid);border:1.5px solid var(--border);} .btn-g:hover{border-color:var(--ink-mid);}
@@ -428,7 +429,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
             <tbody id="zrows"></tbody>
           </table>
           <div class="brow">
-            <button class="btn btn-b" onclick="saveLog()">&#128190; SAVE LOG</button>
+            <button class="btn btn-b js-save-btn" onclick="saveLog()">&#128190; SAVE LOG</button>
             <span class="smsg" id="sm1"></span>
           </div>
         </div>
@@ -481,7 +482,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
             <textarea class="ntarea" id="eNotes" placeholder="Canopy, pests, adjustments, anything unusual..."></textarea>
           </div>
           <div class="brow">
-            <button class="btn btn-t" onclick="saveLog()">&#128190; SAVE LOG</button>
+            <button class="btn btn-t js-save-btn" onclick="saveLog()">&#128190; SAVE LOG</button>
             <span class="smsg" id="sm2"></span>
           </div>
         </div>
@@ -503,7 +504,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
           <tbody id="ecrows"></tbody>
         </table>
         <div class="brow">
-          <button class="btn btn-b" onclick="saveLog()">&#128190; SAVE LOG</button>
+          <button class="btn btn-b js-save-btn" onclick="saveLog()">&#128190; SAVE LOG</button>
           <span class="smsg" id="sm3"></span>
         </div>
       </div>
@@ -566,7 +567,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
       </div>
       <div style="padding:10px 16px 14px;">
         <div class="brow" style="margin-top:0">
-          <button class="btn btn-b" onclick="saveLog()">&#128190; SAVE LOG</button>
+          <button class="btn btn-b js-save-btn" onclick="saveLog()">&#128190; SAVE LOG</button>
           <span class="smsg" id="sm4"></span>
         </div>
       </div>
@@ -715,7 +716,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
     <div class="sec" style="margin-top:24px">STEP 4 — HVAC &amp; DEHUMIDIFIER COUNTS PER ROOM</div>
     <div class="setup-grid" id="ctrlCountGrid"></div>
     <div class="brow" style="margin-top:16px">
-      <button class="btn btn-b" onclick="saveSetup()">&#128190; SAVE SETUP</button>
+      <button class="btn btn-b js-save-btn" onclick="saveSetup()">&#128190; SAVE SETUP</button>
       <span class="smsg" id="setupMsg"></span>
     </div>
   </div>
@@ -758,7 +759,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
       <input type="text" class="mfinput" id="mtNote" placeholder="Any details...">
     </div>
     <div style="display:flex;gap:9px;margin-top:18px;">
-      <button class="btn btn-b" onclick="saveTask()" style="flex:1">SAVE TASK</button>
+      <button class="btn btn-b js-save-btn" onclick="saveTask()" style="flex:1">SAVE TASK</button>
       <button class="btn btn-g" onclick="closeModal()">CANCEL</button>
     </div>
 </div>
@@ -780,7 +781,6 @@ var currentSession=null;
 var hasBooted=false;
 var cloudSyncTimer=null;
 var syncInFlight=false;
-var syncQueued=false;
 
 function hasSupabaseConfig(){
   return SUPABASE_URL&&SUPABASE_ANON_KEY
@@ -840,81 +840,38 @@ function showSyncingStatus(){
   setCloudSyncStatus('Syncing to cloud...','syncing');
 }
 
-function showRetryingStatus(attempt,maxAttempts){
-  setCloudSyncStatus('Retrying... ('+attempt+'/'+maxAttempts+')','syncing');
-}
-
 function showSyncedStatus(){
   setCloudSyncStatus('Synced to cloud','synced');
   cloudSyncTimer=setTimeout(function(){
     setCloudSyncStatus('','');
-  },500);
+  },2000);
 }
 
-function showFailedStatus(){
-  setCloudSyncStatus('Failed to sync','failed');
+function getSyncErrorMessage(err){
+  if(!err)return 'Failed to sync';
+  if(typeof err.message==='string'&&err.message.trim())return err.message.trim();
+  if(typeof err.error_description==='string'&&err.error_description.trim())return err.error_description.trim();
+  if(typeof err.details==='string'&&err.details.trim())return err.details.trim();
+  return 'Failed to sync';
 }
 
-function delay(ms){
-  return new Promise(function(resolve){setTimeout(resolve,ms);});
-}
-
-function withTimeout(promise,timeoutMs){
-  return new Promise(function(resolve,reject){
-    var settled=false;
-    var timer=setTimeout(function(){
-      if(settled)return;
-      settled=true;
-      reject(new Error('Sync timeout after '+timeoutMs+'ms'));
-    },timeoutMs);
-    promise.then(function(value){
-      if(settled)return;
-      settled=true;
-      clearTimeout(timer);
-      resolve(value);
-    }).catch(function(err){
-      if(settled)return;
-      settled=true;
-      clearTimeout(timer);
-      reject(err);
-    });
+function setSaveButtonsDisabled(disabled){
+  document.querySelectorAll('.js-save-btn').forEach(function(btn){
+    btn.disabled=!!disabled;
   });
 }
 
-async function syncRemoteStoreWithRetry(){
-  var maxAttempts=3;
-  var timeoutMs=5000;
-  var lastError=null;
-  for(var attempt=1;attempt<=maxAttempts;attempt++){
-    try{
-      if(attempt===1)showSyncingStatus();
-      else showRetryingStatus(attempt,maxAttempts);
-      await withTimeout(syncRemoteStore(),timeoutMs);
-      showSyncedStatus();
-      return true;
-    }catch(err){
-      lastError=err;
-      if(attempt<maxAttempts)await delay(200);
-    }
-  }
-  showFailedStatus();
-  throw lastError||new Error('Failed to sync');
-}
-
-async function processSyncQueue(){
+async function syncRemoteStoreOnce(){
   if(syncInFlight)return;
   syncInFlight=true;
+  setSaveButtonsDisabled(true);
   try{
-    while(syncQueued){
-      syncQueued=false;
-      try{
-        await syncRemoteStoreWithRetry();
-      }catch(err){
-        console.error('Supabase sync failed',err);
-      }
-    }
+    showSyncingStatus();
+    await syncRemoteStore();
+    showSyncedStatus();
   } finally {
     syncInFlight=false;
+    setSaveButtonsDisabled(false);
   }
 }
 
@@ -1039,12 +996,28 @@ function save(){
   // localStorage cache disabled.
   // try{localStorage.setItem('irrLog_v4',JSON.stringify(store));}catch(e){}
   if(supabaseClient&&currentSession){
-    syncQueued=true;
-    processSyncQueue();
+    syncRemoteStoreOnce().catch(function(err){
+      console.error('Supabase sync failed',err);
+      setCloudSyncStatus(getSyncErrorMessage(err),'failed');
+    });
   }
 }
 
+function syncCurrentSelectionOnBoot(){
+  var cycleDay=getRoomCycleDay(curRoom);
+  if(cycleDay){
+    curDay=cycleDay;
+  } else {
+    var latest=store.logs
+      .filter(function(l){return l.room===curRoom;})
+      .sort(function(a,b){return b.day-a.day;})[0];
+    if(latest)curDay=latest.day;
+  }
+  winStart=Math.max(1,Math.min(DAYS-WIN+1,curDay-Math.floor(WIN/2)));
+}
+
 function bootApp(){
+  syncCurrentSelectionOnBoot();
   setNavCurrentLabel('log');
   renderRoomTabs();renderDayPills();renderZoneRows();renderECRows();renderControllers();loadForm();updateSubs();
   renderECRows();
@@ -1053,6 +1026,15 @@ function bootApp(){
 function cfg(r){return store.config[r]||{zones:4,zoneNames:['Zone 1','Zone 2','Zone 3','Zone 4']};}
 function getLog(r,d){return store.logs.find(function(l){return l.room===r&&l.day===d;})||null;}
 function chr(i){return String.fromCharCode(65+i);}
+function escapeHtml(v){
+  return String(v==null?'':v)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;')
+    .replace(/'/g,'&#39;');
+}
+function escapeAttr(v){return escapeHtml(v);}
 
 var curRoom=ROOMS[0], curDay=1, winStart=1;
 
@@ -1177,7 +1159,7 @@ function renderZoneRows(){
   var c=cfg(curRoom), n=c.zones||4, names=c.zoneNames||[];
   var h='';
   for(var i=0;i<n;i++){
-    var nm=names[i]||'Zone '+(i+1);
+    var nm=escapeHtml(names[i]||'Zone '+(i+1));
     h+='<tr><td><span class="zname">'+nm+'</span><span class="zbadge">Z'+(i+1)+'</span></td>'
       +'<td><div style="display:flex;align-items:center;gap:6px">'
       +'<input type="number" class="finput sm" id="zd'+i+'" placeholder="0" min="0" max="999">'
@@ -1225,8 +1207,8 @@ function getECRange(){
   var maxEl=document.getElementById('ecMax');
   var mn=minEl?parseFloat(minEl.value):NaN;
   var mx=maxEl?parseFloat(maxEl.value):NaN;
-  // Persist to store whenever we can read from DOM
-  if(!isNaN(mn)&&!isNaN(mx)){store.ecRange={min:mn,max:mx};save();}
+  // Keep the in-memory range current, but do not persist on input-driven reads.
+  if(!isNaN(mn)&&!isNaN(mx))store.ecRange={min:mn,max:mx};
   // Fall back to stored range, then hardcoded defaults
   var stored=store.ecRange||{};
   return {min:!isNaN(mn)?mn:(stored.min||4.0), max:!isNaN(mx)?mx:(stored.max||6.0)};
@@ -1245,7 +1227,7 @@ function renderECRows(){
   // Build rows
   var h='';
   for(var i=0;i<n;i++){
-    var nm=names[i]||'Zone '+(i+1);
+    var nm=escapeHtml(names[i]||'Zone '+(i+1));
     h+='<tr><td><span class="zname">'+nm+'</span><span class="zbadge">Z'+(i+1)+'</span></td>';
     for(var s2=0;s2<sc;s2++){
       h+='<td><input type="number" step="0.1" min="0" max="20" class="finput sm" id="ecs'+i+'_'+s2+'" placeholder="—" oninput="calcAvg('+i+')" style="width:72px"></td>';
@@ -1427,7 +1409,7 @@ function refreshZN(){
     var c=cfg(r), names=c.zoneNames||[];
     h+='<div class="rsb"><div class="rsb-h">ROOM '+r+' — '+n+' zone'+(n>1?'s':'')+'</div><div class="znwrap">';
     for(var i=0;i<n;i++){
-    h+='<input type="text" class="zni" id="zn'+r+'_'+i+'" value="'+(names[i]||'Zone '+(i+1))+'" placeholder="Zone '+(i+1)+'">';
+    h+='<input type="text" class="zni" id="zn'+r+'_'+i+'" value="'+escapeAttr(names[i]||'Zone '+(i+1))+'" placeholder="Zone '+(i+1)+'">';
     }
     h+='</div></div>';
   });
@@ -1479,7 +1461,7 @@ function renderOverview(){
     var c=cfg(r);
     var last=rl.slice().sort(function(a,b){return b.day-a.day;})[0];
     var zh=last?(last.zones||[]).map(function(z,i){
-      var nm=(c.zoneNames||[])[i]||'Zone '+(i+1);
+      var nm=escapeHtml((c.zoneNames||[])[i]||'Zone '+(i+1));
       return '<div class="mr"><span>'+nm+'</span><span>'+(z.dur?z.dur+' min':'—')+'</span></div>';
     }).join(''):'<div style="font-size:11px;color:var(--ink-ghost);padding:7px 0">No logs yet</div>';
     return '<div class="ov-card"><div class="ov-head"><div class="ov-room">ROOM '+r+'</div><div class="ov-logged">'+logged+' / '+DAYS+' DAYS</div></div>'
@@ -1515,7 +1497,7 @@ function renderHistory(){
     var n=Math.max(zones.length,ecRunoff.length,cfg(log.room).zones||4);
     // Each zone gets its own row; env/notes only on first zone row
     for(var i=0;i<n;i++){
-      var nm=(c.zoneNames||[])[i]||'Zone '+(i+1);
+      var nm=escapeHtml((c.zoneNames||[])[i]||'Zone '+(i+1));
       var z=zones[i]||{};
       var ec=ecRunoff[i]||{};
       var avg=ecAvgFromRecord(ec);
@@ -1543,7 +1525,7 @@ function renderHistory(){
         rows+='<td rowspan="'+n+'" style="vertical-align:top;padding-top:10px;">'+(log.env&&log.env.temp?log.env.temp+'°':'—')+'</td>';
         rows+='<td rowspan="'+n+'" style="vertical-align:top;padding-top:10px;">'+(log.env&&log.env.rh?log.env.rh+'%':'—')+'</td>';
         rows+='<td rowspan="'+n+'" style="vertical-align:top;padding-top:10px;">'+(log.env&&log.env.co2?log.env.co2:'—')+'</td>';
-        rows+='<td rowspan="'+n+'" style="vertical-align:top;padding-top:10px;max-width:140px;white-space:normal;font-size:10px;">'+(log.notes||'—')+'</td>';
+        rows+='<td rowspan="'+n+'" style="vertical-align:top;padding-top:10px;max-width:140px;white-space:normal;font-size:10px;">'+escapeHtml(log.notes||'—')+'</td>';
       }
       rows+='</tr>';
     }
@@ -1574,7 +1556,7 @@ function renderNotes(){
     var c=cfg(log.room), zones=log.zones||[], env=log.env||{};
     var dt=log.ts?new Date(log.ts).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
     var zh=zones.length?zones.map(function(z,i){
-      var nm=(c.zoneNames||[])[i]||'Zone '+(i+1);
+      var nm=escapeHtml((c.zoneNames||[])[i]||'Zone '+(i+1));
       var dur=z.dur?z.dur+' min':'—';
       return '<div class="ne-zrow"><span class="ne-zname">'+nm+'</span><span class="ne-zval">'+dur+'</span></div>';
     }).join(''):'<div class="ne-empty">No zone data</div>';
@@ -1589,7 +1571,7 @@ function renderNotes(){
         +'<div class="ne-eval">'+(e.val||'<span style="color:var(--ink-ghost);font-size:12px">—</span>')
         +(e.val?'<span class="ne-eunit"> '+e.unit+'</span>':'')+'</div></div>';
     }).join('');
-    var nh=log.notes?'<div class="ne-ntext">'+log.notes+'</div>':'<div class="ne-empty">No notes</div>';
+    var nh=log.notes?'<div class="ne-ntext">'+escapeHtml(log.notes)+'</div>':'<div class="ne-empty">No notes</div>';
     return '<div class="ne">'
       +'<div class="ne-hdr"><span class="ne-room">Room '+log.room+'</span><span class="ne-day">Day '+log.day+'</span><span class="ne-ts">'+dt+'</span></div>'
       +'<div class="ne-body">'
@@ -1601,7 +1583,7 @@ function renderNotes(){
       var c4=cfg(log.room);
       var sampleLabels=['a','b','c','d'];
       return ecr.map(function(ec,ei){
-        var nm=(c4.zoneNames||[])[ei]||'Zone '+(ei+1);
+        var nm=escapeHtml((c4.zoneNames||[])[ei]||'Zone '+(ei+1));
         var avg=ecAvgFromRecord(ec);
         var avgStr=isNaN(avg)?'—':avg.toFixed(2);
         var samplesStr;
@@ -1625,7 +1607,7 @@ function renderNotes(){
 
 // ============ EXPORT CSV ============
 function exportCSV(){
-  var rows=[['Room','Day','Zone','Duration (min)','EC-a','EC-b','EC AVG','PPFD','Temp (F)','RH%','CO2 (ppm)','Notes']];
+  var rows=[['Room','Day','Zone','Duration (min)','EC-a','EC-b','EC-c','EC-d','EC AVG','PPFD','Temp (F)','RH%','CO2 (ppm)','Notes']];
   store.logs.slice().sort(function(a,b){return a.room-b.room||a.day-b.day;}).forEach(function(log){
     var c=cfg(log.room);
     var n=Math.max((log.zones||[]).length,(log.ecRunoff||[]).length,c.zones||4);
@@ -1633,13 +1615,16 @@ function exportCSV(){
       var nm=(c.zoneNames||[])[i]||'Zone '+(i+1);
       var z=(log.zones||[])[i]||{};
       var ec=(log.ecRunoff||[])[i]||{};
-      var a=(ec.a!==''&&ec.a!==undefined)?parseFloat(ec.a):NaN;
-      var b=(ec.b!==''&&ec.b!==undefined)?parseFloat(ec.b):NaN;
-      var avg='';
-      if(!isNaN(a)&&!isNaN(b)) avg=((a+b)/2).toFixed(2);
-      else if(!isNaN(a)) avg=a.toFixed(2);
+      var samples=ec.samples&&ec.samples.length?ec.samples:[ec.a,ec.b,ec.c,ec.d];
+      var sampleVals=samples.map(function(v){
+        if(v===''||v===undefined||v===null)return '';
+        var num=parseFloat(v);
+        return isNaN(num)?'':num.toFixed(2);
+      });
+      while(sampleVals.length<4)sampleVals.push('');
+      var avg=ecAvgFromRecord(ec);
       rows.push(['RM '+log.room, log.day, nm, z.dur||'',
-        (!isNaN(a)?a:''), (!isNaN(b)?b:''), avg,
+        sampleVals[0], sampleVals[1], sampleVals[2], sampleVals[3], isNaN(avg)?'':avg.toFixed(2),
         log.env&&log.env.ppfd?log.env.ppfd:'',
         log.env&&log.env.temp?log.env.temp:'',
         log.env&&log.env.rh?log.env.rh:'',
@@ -1690,7 +1675,7 @@ function renderECZoneFilter(){
   var c=cfg(ecRoom), n=c.zones||4, names=c.zoneNames||[];
   var html='';
   for(var i=0;i<n;i++){
-    var nm=names[i]||'Zone '+(i+1);
+    var nm=escapeHtml(names[i]||'Zone '+(i+1));
     var on=ecActiveZones.length===0||ecActiveZones.indexOf(i)>-1;
     html+='<div class="zone-pill'+(on?' active':'')+'" data-z="'+i+'" '
       +'style="'+(on?'background:'+ZONE_COLORS[i%ZONE_COLORS.length]+';':'')+'" '
@@ -1870,7 +1855,7 @@ function drawChart(){
     +'<div style="width:10px;height:10px;border-radius:50%;background:#ef5350;border:1.5px solid #fff;box-shadow:0 0 0 1px #ef5350;"></div>'
     +'Out-of-range point</div>';
   zonesShown.forEach(function(z){
-    var nm=(names[z])||'Zone '+(z+1);
+    var nm=escapeHtml((names[z])||'Zone '+(z+1));
     legHtml+='<div style="display:flex;align-items:center;gap:5px;font-size:10px;color:var(--ink-mid);">'
       +'<div style="width:20px;height:3px;background:'+ZONE_COLORS[z%ZONE_COLORS.length]+';border-radius:2px;"></div>'+nm+'</div>';
   });
@@ -1884,7 +1869,7 @@ function renderECStats(zonesShown, minEC, maxEC){
   var c=cfg(ecRoom), names=c.zoneNames||[];
   var rows='';
   zonesShown.forEach(function(z){
-    var nm=names[z]||'Zone '+(z+1);
+    var nm=escapeHtml(names[z]||'Zone '+(z+1));
     var pts=getZoneECData(z);
     if(!pts.length){
       rows+='<tr><td>'+nm+'</td><td colspan="7" style="color:var(--ink-ghost)">No data</td></tr>';
@@ -1923,7 +1908,7 @@ function renderECNotes(){
     if(!log)continue;
     var alerts=[];
     (log.ecRunoff||[]).forEach(function(ec,i){
-      var nm=names[i]||'Zone '+(i+1);
+      var nm=escapeHtml(names[i]||'Zone '+(i+1));
       var avg=ecAvgFromRecord(ec);
       if(isNaN(avg))return;
       if(avg<minEC||avg>maxEC){
@@ -1944,7 +1929,7 @@ function renderECNotes(){
         +'<span style="color:var(--ink-mid)">'+a.name+':</span> '
         +'<b style="color:'+(a.low?'var(--amber)':'var(--red)')+'">'+a.avg.toFixed(2)+' mS/cm '+(a.low?'⬇ LOW':'⬆ HIGH')+'</b></div>';
     }).join('');
-    var noteHtml=item.log.notes?'<div class="ec-note-obs">'+item.log.notes+'</div>':'';
+    var noteHtml=item.log.notes?'<div class="ec-note-obs">'+escapeHtml(item.log.notes)+'</div>':'';
     return '<div class="ec-note-card">'
       +'<div class="ec-note-day">DAY '+item.day+'</div>'
       +(alertHtml||'')
@@ -2072,7 +2057,7 @@ function renderMonthView(y,m){
         var activeRooms=ROOMS.filter(function(r){return cycleDayForRoom(r,dk)!==null;});
         if(activeRooms.length){
           var tipParts=activeRooms.map(function(r){var cd=cycleDayForRoom(r,dk);return 'RM'+r+' D'+cd+(cd<=21?' VEG':' FLW');}).join(' | ');
-          h+='<div style="display:flex;flex-wrap:wrap;gap:1px;margin-bottom:2px;" title="'+tipParts+'">';
+          h+='<div style="display:flex;flex-wrap:wrap;gap:1px;margin-bottom:2px;" title="'+escapeAttr(tipParts)+'">';
           activeRooms.forEach(function(r){
             var cd=cycleDayForRoom(r,dk);
             var col=ROOM_COLORS[r]||'#444';
@@ -2084,8 +2069,8 @@ function renderMonthView(y,m){
         var dayTasks=store.tasks.filter(function(t){return t.date===dk;});
         dayTasks.forEach(function(t){
           var tc=TASK_TYPE_COLORS[t.type]||'#444';
-          var label=(t.room?'RM'+t.room+' ':'')+t.type+(t.customName?' — '+t.customName:'');
-          h+='<span class="cal-chip'+(t.done?' done':'')+'" style="background:'+tc+'22;color:'+tc+';border-left:2px solid '+tc+';" onclick="toggleTaskDone(\''+t.id+'\')" title="'+(t.note||'')+'">'+label+'</span>';
+          var label=escapeHtml((t.room?'RM'+t.room+' ':'')+t.type+(t.customName?' — '+t.customName:''));
+          h+='<span class="cal-chip'+(t.done?' done':'')+'" style="background:'+tc+'22;color:'+tc+';border-left:2px solid '+tc+';" onclick="toggleTaskDone(\''+t.id+'\')" title="'+escapeAttr(t.note||'')+'">'+label+'</span>';
         });
       }
       h+='</div>';
@@ -2139,7 +2124,7 @@ function renderGanttView(y,m){
       var dayTasks=store.tasks.filter(function(t){return t.date===dk&&(t.room==r||!t.room);});
       dayTasks.forEach(function(t){
         var tc=TASK_TYPE_COLORS[t.type]||'#444';
-        h+='<div class="gantt-task-dot'+(t.done?' done':'')+'" style="background:'+tc+';left:50%;margin-left:-5px;" title="'+t.type+(t.note?' — '+t.note:'')+'" onclick="toggleTaskDone(\''+t.id+'\')"></div>';
+        h+='<div class="gantt-task-dot'+(t.done?' done':'')+'" style="background:'+tc+';left:50%;margin-left:-5px;" title="'+escapeAttr(t.type+(t.note?' — '+t.note:''))+'" onclick="toggleTaskDone(\''+t.id+'\')"></div>';
       });
       h+='</td>';
     }
@@ -2166,13 +2151,13 @@ function renderTaskList(){
   tasks.forEach(function(t){
     var tc=TASK_TYPE_COLORS[t.type]||'#444';
     var overdue=!t.done&&t.date&&t.date<today;
-    var label=t.type+(t.customName?' — '+t.customName:'');
+    var label=escapeHtml(t.type+(t.customName?' — '+t.customName:''));
     h+='<div class="task-row'+(t.done?' done-row':'')+'">'
       +'<input type="checkbox" class="task-cb"'+(t.done?' checked':'')+' onchange="toggleTaskDone(\''+t.id+'\')">'
       +'<div class="task-chip-color" style="background:'+tc+'"></div>'
       +'<span class="task-type">'+label+'</span>'
       +(t.room?'<span class="task-room-badge">RM '+t.room+'</span>':'<span class="task-room-badge" style="background:#f0ede4;color:var(--ink-faint)">ALL</span>')
-      +(t.note?'<span style="font-size:10px;color:var(--ink-faint);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+t.note+'</span>':'<span style="flex:1"></span>')
+      +(t.note?'<span style="font-size:10px;color:var(--ink-faint);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+escapeHtml(t.note)+'</span>':'<span style="flex:1"></span>')
       +'<span class="task-date-lbl" style="color:'+(overdue?'var(--red)':t.done?'var(--ink-ghost)':'var(--ink-faint)')+';">'+(t.date||'—')+(overdue?' ⚠':'')+'</span>'
       +'<button class="task-delete" onclick="deleteTask(\''+t.id+'\')">×</button>'
       +'</div>';
