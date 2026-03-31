@@ -36,9 +36,18 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
 .auth-msg.success{color:var(--green);}
 .auth-note{font-size:10px;color:var(--ink-faint);line-height:1.6;margin-top:14px;}
 .header-spacer{flex:1;}
-.header-auth{display:flex;align-items:center;gap:10px;padding-left:16px;border-left:1px solid #333;flex-shrink:0;}
-.auth-user{font-size:10px;letter-spacing:1px;color:#b8b1a4;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-@media(max-width:980px){.header{flex-wrap:wrap;padding-bottom:10px;}.header-auth{width:100%;border-left:none;padding-left:0;padding-top:8px;}.header-spacer{display:none;}}
+.cloud-sync{font-size:11px;letter-spacing:.8px;color:#f5f2eb;opacity:0;transition:opacity .18s;color:#f5f2eb;white-space:nowrap;margin-right:14px;align-self:center;}
+.cloud-sync.show{opacity:1;}
+.cloud-sync.synced{color:#7ee2a8;}
+.cloud-sync.failed{color:#ff8f8f;}
+.header-auth{position:relative;display:flex;align-items:center;padding-left:16px;border-left:1px solid #333;flex-shrink:0;}
+.account-toggle{width:42px;height:42px;border-radius:50%;border:1px solid #3c3a34;background:rgba(255,255,255,.04);color:#f5f2eb;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s,border-color .2s;}
+.account-toggle:hover{background:rgba(255,255,255,.08);border-color:#5a564d;}
+.account-toggle svg{width:18px;height:18px;display:block;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.95;}
+.account-menu{position:absolute;top:calc(100% + 10px);right:0;min-width:240px;background:#23211c;border:1px solid #3a372f;border-radius:12px;box-shadow:0 16px 36px rgba(0,0,0,.32);padding:10px;display:none;z-index:250;}
+.header-auth.open .account-menu{display:block;}
+.auth-user{font-size:10px;letter-spacing:1px;color:#b8b1a4;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 2px 10px;border-bottom:1px solid #343129;margin-bottom:10px;}
+@media(max-width:980px){.header{flex-wrap:wrap;padding-bottom:10px;}.header-auth{width:auto;border-left:none;padding-left:0;padding-top:8px;}.header-spacer{display:none;}.hnav-wrap{margin-left:0;}.cloud-sync{order:3;width:100%;margin:8px 0 0;align-self:auto;}}
 
 /* HEADER */
 .header{background:var(--ink);color:#f5f2eb;padding:0 24px;display:flex;align-items:stretch;position:sticky;top:0;z-index:200;box-shadow:0 2px 12px rgba(0,0,0,.25);}
@@ -46,10 +55,17 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
 .hicon{width:34px;height:34px;background:linear-gradient(135deg,#1a6b5a,#1a4a6b);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:17px;}
 .htitle{font-family:var(--display);font-size:14px;font-weight:800;}
 .hsub{font-size:10px;color:#777;letter-spacing:2px;margin-top:1px;}
-.hnav{display:flex;align-items:stretch;overflow-x:auto;}
-.nav-btn{padding:0 15px;font-family:var(--mono);font-size:11px;letter-spacing:1.5px;color:#777;cursor:pointer;border:none;background:none;border-bottom:3px solid transparent;transition:all .2s;white-space:nowrap;display:flex;align-items:center;gap:5px;}
-.nav-btn:hover{color:#ccc;}
-.nav-btn.active{color:#f5f2eb;border-bottom-color:#5ab4d6;}
+.hnav{display:none;}
+.hnav-wrap{position:relative;display:flex;align-items:center;margin-left:auto;}
+.hnav-toggle{height:42px;padding:0 14px;border-radius:10px;border:1px solid #3c3a34;background:rgba(255,255,255,.04);color:#f5f2eb;font-family:var(--mono);font-size:11px;letter-spacing:1.4px;cursor:pointer;display:flex;align-items:center;gap:10px;transition:background .2s,border-color .2s;}
+.hnav-toggle:hover{background:rgba(255,255,255,.08);border-color:#5a564d;}
+.hnav-toggle-label{white-space:nowrap;}
+.hnav-caret{font-size:10px;color:#8ccec4;}
+.hnav-menu{position:absolute;top:calc(100% + 10px);right:0;min-width:220px;background:#23211c;border:1px solid #3a372f;border-radius:12px;box-shadow:0 16px 36px rgba(0,0,0,.32);padding:8px;display:none;z-index:250;}
+.hnav-wrap.open .hnav-menu{display:block;}
+.nav-btn{width:100%;padding:10px 12px;font-family:var(--mono);font-size:11px;letter-spacing:1.2px;color:#b3ada1;cursor:pointer;border:none;background:none;border-radius:8px;transition:background .18s,color .18s;white-space:nowrap;display:flex;align-items:center;gap:8px;text-align:left;}
+.nav-btn:hover{color:#f5f2eb;background:rgba(255,255,255,.06);}
+.nav-btn.active{color:#f5f2eb;background:linear-gradient(90deg,rgba(90,180,214,.2),rgba(90,180,214,0));}
 
 /* MAIN */
 .main{padding:22px;max-width:1440px;margin:0 auto;}
@@ -349,9 +365,33 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
     <button class="nav-btn"        id="navsetup"    onclick="showTab('setup')">⚙ ROOM SETUP</button>
   </nav>
   <div class="header-spacer"></div>
+  <div class="cloud-sync" id="cloudSyncStatus"></div>
+  <div class="hnav-wrap" id="headerNav">
+    <button class="hnav-toggle" type="button" onclick="toggleHeaderNav()">
+      <span class="hnav-toggle-label" id="navCurrentLabel">DAILY LOG</span>
+      <span class="hnav-caret">▼</span>
+    </button>
+    <div class="hnav-menu">
+      <button class="nav-btn active" id="navlogMenu" type="button" onclick="showTab('log')">Daily Log</button>
+      <button class="nav-btn" id="navoverviewMenu" type="button" onclick="showTab('overview')">Overview</button>
+      <button class="nav-btn" id="navhistoryMenu" type="button" onclick="showTab('history')">History</button>
+      <button class="nav-btn" id="navecMenu" type="button" onclick="showTab('ec')">EC Trend</button>
+      <button class="nav-btn" id="navnotesMenu" type="button" onclick="showTab('notes')">Notes View</button>
+      <button class="nav-btn" id="navcalendarMenu" type="button" onclick="showTab('calendar')">Calendar</button>
+      <button class="nav-btn" id="navsetupMenu" type="button" onclick="showTab('setup')">Room Setup</button>
+    </div>
+  </div>
   <div class="header-auth">
-    <span class="auth-user" id="authUserLabel"></span>
-    <button class="btn btn-g btn-sm" onclick="signOutUser()" style="color:#ddd;border-color:#555;">Sign Out</button>
+    <button class="account-toggle" type="button" onclick="toggleAccountMenu()" aria-label="Account">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="8" r="3.5"></circle>
+        <path d="M5 19c1.6-3.2 4.1-4.8 7-4.8s5.4 1.6 7 4.8"></path>
+      </svg>
+    </button>
+    <div class="account-menu">
+      <div class="auth-user" id="authUserLabel"></div>
+      <button class="btn btn-g btn-sm" type="button" onclick="signOutUser()" style="color:#ddd;border-color:#555;">Sign Out</button>
+    </div>
   </div>
 </div>
 
@@ -738,6 +778,9 @@ const SUPABASE_ROW_ID='main';
 var supabaseClient=null;
 var currentSession=null;
 var hasBooted=false;
+var cloudSyncTimer=null;
+var syncInFlight=false;
+var syncQueued=false;
 
 function hasSupabaseConfig(){
   return SUPABASE_URL&&SUPABASE_ANON_KEY
@@ -773,6 +816,106 @@ function updateAuthUserLabel(){
   var el=document.getElementById('authUserLabel');
   if(!el)return;
   el.textContent=currentSession&&currentSession.user?currentSession.user.email:'';
+}
+
+function setCloudSyncStatus(msg,mode){
+  var el=document.getElementById('cloudSyncStatus');
+  if(!el)return;
+  if(cloudSyncTimer){
+    clearTimeout(cloudSyncTimer);
+    cloudSyncTimer=null;
+  }
+  if(!msg){
+    el.textContent='';
+    el.className='cloud-sync';
+    return;
+  }
+  el.textContent=msg;
+  el.className='cloud-sync show'
+    +(mode==='synced'?' synced':'')
+    +(mode==='failed'?' failed':'');
+}
+
+function showSyncingStatus(){
+  setCloudSyncStatus('Syncing to cloud...','syncing');
+}
+
+function showRetryingStatus(attempt,maxAttempts){
+  setCloudSyncStatus('Retrying... ('+attempt+'/'+maxAttempts+')','syncing');
+}
+
+function showSyncedStatus(){
+  setCloudSyncStatus('Synced to cloud','synced');
+  cloudSyncTimer=setTimeout(function(){
+    setCloudSyncStatus('','');
+  },500);
+}
+
+function showFailedStatus(){
+  setCloudSyncStatus('Failed to sync','failed');
+}
+
+function delay(ms){
+  return new Promise(function(resolve){setTimeout(resolve,ms);});
+}
+
+function withTimeout(promise,timeoutMs){
+  return new Promise(function(resolve,reject){
+    var settled=false;
+    var timer=setTimeout(function(){
+      if(settled)return;
+      settled=true;
+      reject(new Error('Sync timeout after '+timeoutMs+'ms'));
+    },timeoutMs);
+    promise.then(function(value){
+      if(settled)return;
+      settled=true;
+      clearTimeout(timer);
+      resolve(value);
+    }).catch(function(err){
+      if(settled)return;
+      settled=true;
+      clearTimeout(timer);
+      reject(err);
+    });
+  });
+}
+
+async function syncRemoteStoreWithRetry(){
+  var maxAttempts=3;
+  var timeoutMs=5000;
+  var lastError=null;
+  for(var attempt=1;attempt<=maxAttempts;attempt++){
+    try{
+      if(attempt===1)showSyncingStatus();
+      else showRetryingStatus(attempt,maxAttempts);
+      await withTimeout(syncRemoteStore(),timeoutMs);
+      showSyncedStatus();
+      return true;
+    }catch(err){
+      lastError=err;
+      if(attempt<maxAttempts)await delay(200);
+    }
+  }
+  showFailedStatus();
+  throw lastError||new Error('Failed to sync');
+}
+
+async function processSyncQueue(){
+  if(syncInFlight)return;
+  syncInFlight=true;
+  try{
+    while(syncQueued){
+      syncQueued=false;
+      try{
+        await syncRemoteStoreWithRetry();
+      }catch(err){
+        console.error('Supabase sync failed',err);
+      }
+    }
+  } finally {
+    syncInFlight=false;
+  }
 }
 
 function showAuthShell(){
@@ -895,14 +1038,14 @@ function save(){
   normalizeStore();
   // localStorage cache disabled.
   // try{localStorage.setItem('irrLog_v4',JSON.stringify(store));}catch(e){}
-  if(supabaseClient){
-    syncRemoteStore().catch(function(err){
-      console.error('Supabase sync failed',err);
-    });
+  if(supabaseClient&&currentSession){
+    syncQueued=true;
+    processSyncQueue();
   }
 }
 
 function bootApp(){
+  setNavCurrentLabel('log');
   renderRoomTabs();renderDayPills();renderZoneRows();renderECRows();renderControllers();loadForm();updateSubs();
   renderECRows();
 }
@@ -913,12 +1056,60 @@ function chr(i){return String.fromCharCode(65+i);}
 
 var curRoom=ROOMS[0], curDay=1, winStart=1;
 
+const NAV_LABELS={
+  log:'DAILY LOG',
+  overview:'OVERVIEW',
+  history:'HISTORY',
+  ec:'EC TREND',
+  notes:'NOTES VIEW',
+  calendar:'CALENDAR',
+  setup:'ROOM SETUP'
+};
+
+function setNavCurrentLabel(t){
+  var el=document.getElementById('navCurrentLabel');
+  if(el)el.textContent=NAV_LABELS[t]||'MENU';
+}
+
+function toggleHeaderNav(){
+  var el=document.getElementById('headerNav');
+  if(el)el.classList.toggle('open');
+}
+
+function closeHeaderNav(){
+  var el=document.getElementById('headerNav');
+  if(el)el.classList.remove('open');
+}
+
+function toggleAccountMenu(){
+  var el=document.querySelector('.header-auth');
+  if(el)el.classList.toggle('open');
+}
+
+function closeAccountMenu(){
+  var el=document.querySelector('.header-auth');
+  if(el)el.classList.remove('open');
+}
+
+document.addEventListener('click',function(event){
+  var nav=document.getElementById('headerNav');
+  if(nav&&!nav.contains(event.target))closeHeaderNav();
+  var account=document.querySelector('.header-auth');
+  if(account&&!account.contains(event.target))closeAccountMenu();
+});
+
 // ============ TABS ============
 function showTab(t){
   document.querySelectorAll('.tab-content').forEach(function(el){el.classList.remove('active');});
   document.querySelectorAll('.nav-btn').forEach(function(el){el.classList.remove('active');});
   document.getElementById('tab-'+t).classList.add('active');
-  document.getElementById('nav'+t).classList.add('active');
+  var navPrimary=document.getElementById('nav'+t);
+  var navMenu=document.getElementById('nav'+t+'Menu');
+  if(navPrimary)navPrimary.classList.add('active');
+  if(navMenu)navMenu.classList.add('active');
+  setNavCurrentLabel(t);
+  closeHeaderNav();
+  closeAccountMenu();
   if(t==='overview') renderOverview();
   if(t==='history'){buildHFilters();renderHistory();}
   if(t==='notes'){buildNvFilters();renderNotes();}
