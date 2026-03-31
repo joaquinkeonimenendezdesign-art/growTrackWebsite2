@@ -328,19 +328,21 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
       <div class="auth-sub">Use an account already created in Supabase. Shared room data loads after authentication.</div>
     </div>
     <div class="auth-body">
-      <div class="auth-grid">
-        <div class="auth-field">
-          <label for="authEmail">Email</label>
-          <input id="authEmail" class="auth-input" type="email" autocomplete="username" placeholder="grower@company.com">
+      <form onsubmit="event.preventDefault(); signInWithPassword();">
+        <div class="auth-grid">
+          <div class="auth-field">
+            <label for="authEmail">Email</label>
+            <input id="authEmail" class="auth-input" type="email" autocomplete="username" placeholder="grower@company.com">
+          </div>
+          <div class="auth-field">
+            <label for="authPassword">Password</label>
+            <input id="authPassword" class="auth-input" type="password" autocomplete="current-password" placeholder="Password">
+          </div>
         </div>
-        <div class="auth-field">
-          <label for="authPassword">Password</label>
-          <input id="authPassword" class="auth-input" type="password" autocomplete="current-password" placeholder="Password">
+        <div class="auth-actions">
+          <button class="btn btn-b" type="submit">Sign In</button>
         </div>
-      </div>
-      <div class="auth-actions">
-        <button class="btn btn-b" onclick="signInWithPassword()">Sign In</button>
-      </div>
+      </form>
       <div id="authMsg" class="auth-msg"></div>
       <div class="auth-note">Accounts are managed in Supabase. If someone needs access, create the user there first.</div>
     </div>
