@@ -417,8 +417,8 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
       <button class="dnav" onclick="shiftWin(10)">&#8250;&#8250;</button>
       <span class="drlbl" id="drlbl"></span>
     </div>
-    <div class="panels-row">
-      <div class="log-panel">
+    <div>
+      <div class="log-panel" style="margin-bottom:14px">
         <div class="phead">
           <div class="picon b">💧</div>
           <div>
@@ -434,62 +434,13 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
             </tr></thead>
             <tbody id="zrows"></tbody>
           </table>
-          <div class="brow">
-            <button class="btn btn-b js-save-btn" onclick="saveLog()">&#128190; SAVE LOG</button>
-            <span class="smsg" id="sm1"></span>
-          </div>
-        </div>
-      </div>
-      <div class="log-panel">
-        <div class="phead">
-          <div class="picon t">&#127777;</div>
-          <div>
-            <div class="ptitle">Environment Log</div>
-            <div class="psub" id="eSub">ROOM — · DAY —</div>
-          </div>
-        </div>
-        <div class="pbody">
-          <div class="egrid">
-            <div>
-              <div class="eflbl">PPFD</div>
-              <div class="eiwrap">
-                <input type="number" class="einput" id="ePPFD" placeholder="900" oninput="ind('ePPFD','ppfd')">
-                <span class="eunit">&#956;mol/m&#178;/s</span>
-                <div class="eind" id="i-ePPFD"></div>
-              </div>
-            </div>
-            <div>
-              <div class="eflbl">TEMPERATURE</div>
-              <div class="eiwrap">
-                <input type="number" step="0.1" class="einput" id="eTemp" placeholder="78" oninput="ind('eTemp','temp')">
-                <span class="eunit">&#176;F</span>
-                <div class="eind" id="i-eTemp"></div>
-              </div>
-            </div>
-            <div>
-              <div class="eflbl">HUMIDITY</div>
-              <div class="eiwrap">
-                <input type="number" class="einput" id="eRH" placeholder="50" oninput="ind('eRH','rh')">
-                <span class="eunit">% RH</span>
-                <div class="eind" id="i-eRH"></div>
-              </div>
-            </div>
-            <div>
-              <div class="eflbl">CO2</div>
-              <div class="eiwrap">
-                <input type="number" step="10" class="einput" id="eCO2" placeholder="1200" oninput="ind('eCO2','co2')">
-                <span class="eunit">ppm</span>
-                <div class="eind" id="i-eCO2"></div>
-              </div>
-            </div>
-          </div>
           <div style="margin-top:12px">
             <div class="eflbl" style="margin-bottom:5px">NOTES / OBSERVATIONS</div>
             <textarea class="ntarea" id="eNotes" placeholder="Canopy, pests, adjustments, anything unusual..."></textarea>
           </div>
           <div class="brow">
-            <button class="btn btn-t js-save-btn" onclick="saveLog()">&#128190; SAVE LOG</button>
-            <span class="smsg" id="sm2"></span>
+            <button class="btn btn-b js-save-btn" onclick="saveLog()">&#128190; SAVE LOG</button>
+            <span class="smsg" id="sm1"></span>
           </div>
         </div>
       </div>
@@ -597,8 +548,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
       <table class="ht">
         <thead><tr>
           <th>ROOM</th><th>DAY</th><th>ZONE</th><th>DURATION</th>
-          <th>SAMPLES (mS/cm)</th><th>EC AVG</th><th>PPFD</th><th>TEMP</th>
-          <th>RH%</th><th>CO2</th><th>NOTES</th>
+          <th>SAMPLES (mS/cm)</th><th>EC AVG</th><th>CONTROLLERS</th><th>NOTES</th>
         </tr></thead>
         <tbody id="histBody"></tbody>
       </table>
@@ -1333,8 +1283,7 @@ function loadForm(){
     var zd=document.getElementById('zd'+i);
     if(zd)zd.value='';
   }
-  ['ePPFD','eTemp','eRH','eCO2','eNotes'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
-  ['ePPFD','eTemp','eRH','eCO2'].forEach(function(id){var el=document.getElementById('i-'+id);if(el)el.className='eind';});
+  var notesEl=document.getElementById('eNotes');if(notesEl)notesEl.value='';
 
   // If this day already has a log, load it
   if(log){
@@ -1342,24 +1291,7 @@ function loadForm(){
       var zd=document.getElementById('zd'+i);
       if(zd)zd.value=z.dur||'';
     });
-    if(log.env){
-      document.getElementById('ePPFD').value=log.env.ppfd||'';
-      document.getElementById('eTemp').value=log.env.temp||'';
-      document.getElementById('eRH').value=log.env.rh||'';
-      document.getElementById('eCO2').value=log.env.co2||'';
-    }
     if(log.notes)document.getElementById('eNotes').value=log.notes;
-  } else {
-    // No entry for this day — default env fields from most recent prior logged day
-    var prior=getLogsArray()
-      .filter(function(l){return l.room===curRoom&&l.day<curDay&&l.env;})
-      .sort(function(a,b){return b.day-a.day;})[0];
-    if(prior&&prior.env){
-      document.getElementById('ePPFD').value=prior.env.ppfd||'';
-      document.getElementById('eTemp').value=prior.env.temp||'';
-      document.getElementById('eRH').value=prior.env.rh||'';
-      document.getElementById('eCO2').value=prior.env.co2||'';
-    }
   }
   // load EC runoff
   var cn=cfg(curRoom),nn=cn.zones||4,sc=ecSampleCount();
@@ -1381,10 +1313,6 @@ function loadForm(){
       calcAvg(j);
     });
   }
-  ['ePPFD','eTemp','eRH','eCO2'].forEach(function(id){
-    var el=document.getElementById(id);
-    if(el&&el.value)ind(id,id.replace('e','').toLowerCase());
-  });
   // Show previous day's duration as reference labels
   updateZonePrevRefs();
   // Load controller settings
@@ -1405,12 +1333,6 @@ function saveLog(){
     var zd=document.getElementById('zd'+i);
     zones.push({dur:zd?zd.value:''});
   }
-  var env={
-    ppfd:document.getElementById('ePPFD').value,
-    temp:document.getElementById('eTemp').value,
-    rh:document.getElementById('eRH').value,
-    co2:document.getElementById('eCO2').value
-  };
   var notes=document.getElementById('eNotes').value;
   // collect EC runoff
   var c3=cfg(curRoom),n3=c3.zones||4,sc3=ecSampleCount(),ecRunoff=[];
@@ -1423,10 +1345,10 @@ function saveLog(){
     ecRunoff.push({samples:samples});
   }
   var ctrl=readControllers();
-  store.logs[logKey(curRoom,curDay)]={room:curRoom,day:curDay,zones:zones,ecRunoff:ecRunoff,env:env,notes:notes,ctrl:ctrl,ts:Date.now()};
+  store.logs[logKey(curRoom,curDay)]={room:curRoom,day:curDay,zones:zones,ecRunoff:ecRunoff,notes:notes,ctrl:ctrl,ts:Date.now()};
   save();
   renderDayPills();renderRoomTabs();
-  ['sm1','sm2','sm3','sm4'].forEach(function(id){
+  ['sm1','sm3','sm4'].forEach(function(id){
     var el=document.getElementById(id);
     if(el){el.textContent='✓ Saved — Room '+curRoom+' Day '+curDay;setTimeout(function(){el.textContent='';},3000);}
   });
@@ -1555,7 +1477,7 @@ function renderHistory(){
   var data=getLogsArray().filter(function(l){
     return(!rf||l.room==rf)&&(!df||l.day==df);
   }).sort(function(a,b){return a.room-b.room||a.day-b.day;});
-  if(!data.length){document.getElementById('histBody').innerHTML='<tr><td colspan="12" class="nodata">No entries found</td></tr>';return;}
+  if(!data.length){document.getElementById('histBody').innerHTML='<tr><td colspan="8" class="nodata">No entries found</td></tr>';return;}
   var rows='';
   data.forEach(function(log){
     var c=cfg(log.room);
@@ -1588,10 +1510,7 @@ function renderHistory(){
       rows+='<td style="font-size:10px;white-space:nowrap;">'+samplesHtml+'</td>';
       rows+='<td><b>'+avgStr+'</b></td>';
       if(i===0){
-        rows+='<td rowspan="'+n+'" style="vertical-align:top;padding-top:10px;">'+(log.env&&log.env.ppfd?log.env.ppfd:'—')+'</td>';
-        rows+='<td rowspan="'+n+'" style="vertical-align:top;padding-top:10px;">'+(log.env&&log.env.temp?log.env.temp+'°':'—')+'</td>';
-        rows+='<td rowspan="'+n+'" style="vertical-align:top;padding-top:10px;">'+(log.env&&log.env.rh?log.env.rh+'%':'—')+'</td>';
-        rows+='<td rowspan="'+n+'" style="vertical-align:top;padding-top:10px;">'+(log.env&&log.env.co2?log.env.co2:'—')+'</td>';
+        rows+='<td rowspan="'+n+'" style="vertical-align:top;padding-top:10px;max-width:200px;white-space:normal;font-size:10px;">'+(log.ctrl?ctrlToString(log.ctrl):'—')+'</td>';
         rows+='<td rowspan="'+n+'" style="vertical-align:top;padding-top:10px;max-width:140px;white-space:normal;font-size:10px;">'+escapeHtml(log.notes||'—')+'</td>';
       }
       rows+='</tr>';
@@ -1674,7 +1593,7 @@ function renderNotes(){
 
 // ============ EXPORT CSV ============
 function exportCSV(){
-  var rows=[['Room','Day','Zone','Duration (min)','EC-a','EC-b','EC-c','EC-d','EC AVG','PPFD','Temp (F)','RH%','CO2 (ppm)','Notes']];
+  var rows=[['Room','Day','Zone','Duration (min)','EC-a','EC-b','EC-c','EC-d','EC AVG','Controller Settings','Notes']];
   getLogsArray().slice().sort(function(a,b){return a.room-b.room||a.day-b.day;}).forEach(function(log){
     var c=cfg(log.room);
     var n=Math.max((log.zones||[]).length,(log.ecRunoff||[]).length,c.zones||4);
@@ -1692,10 +1611,7 @@ function exportCSV(){
       var avg=ecAvgFromRecord(ec);
       rows.push(['RM '+log.room, log.day, nm, z.dur||'',
         sampleVals[0], sampleVals[1], sampleVals[2], sampleVals[3], isNaN(avg)?'':avg.toFixed(2),
-        log.env&&log.env.ppfd?log.env.ppfd:'',
-        log.env&&log.env.temp?log.env.temp:'',
-        log.env&&log.env.rh?log.env.rh:'',
-        log.env&&log.env.co2?log.env.co2:'',
+        i===0?(log.ctrl?ctrlToString(log.ctrl):''):'',
         i===0?(log.notes||''):'']);
     }
   });
