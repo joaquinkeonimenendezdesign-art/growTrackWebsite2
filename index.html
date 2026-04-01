@@ -1128,8 +1128,8 @@ function getRoomCycleDay(r){
 }
 function renderRoomTabs(){
   document.getElementById('roomTabs').innerHTML=ROOMS.map(function(r){
-    var has=getLogsArray().some(function(l){return l.room===r;});
     var cd=getRoomCycleDay(r);
+    var has=cd?!!getLog(r,cd):false;
     var dayBadge=cd?'<span style="font-size:9px;opacity:.75;letter-spacing:.5px;margin-left:2px;">D'+cd+'</span>':'';
     return '<div class="room-tab'+(r===curRoom?' active':'')+(has?' has-data':'')+'" onclick="pickRoom('+r+')"><div class="dot"></div>RM '+r+dayBadge+'</div>';
   }).join('');
@@ -1195,8 +1195,9 @@ function getPriorLog(room, beforeDay){
 // Populate prev-ref labels for zone duration rows
 function updateZonePrevRefs(){
   var c=cfg(curRoom), n=c.zones||4;
-  // If current day already has a log, show the day before it as reference
-  var refLog = getPriorLog(curRoom, curDay);
+  var hasOwnLog=!!getLog(curRoom,curDay);
+  // Only show prev reference when this day has its own log (otherwise the form is already auto-filled from prior day)
+  var refLog = hasOwnLog ? getPriorLog(curRoom, curDay) : null;
   for(var i=0;i<n;i++){
     var el=document.getElementById('zdprev'+i);
     if(!el)continue;
@@ -1285,13 +1286,14 @@ function loadForm(){
   }
   var notesEl=document.getElementById('eNotes');if(notesEl)notesEl.value='';
 
-  // If this day already has a log, load it
-  if(log){
-    (log.zones||[]).forEach(function(z,i){
+  // If this day already has a log, load it; otherwise auto-load from most recent prior day
+  var irriSource=log||getPriorLog(curRoom,curDay);
+  if(irriSource){
+    (irriSource.zones||[]).forEach(function(z,i){
       var zd=document.getElementById('zd'+i);
       if(zd)zd.value=z.dur||'';
     });
-    if(log.notes)document.getElementById('eNotes').value=log.notes;
+    if(irriSource.notes)document.getElementById('eNotes').value=irriSource.notes;
   }
   // load EC runoff
   var cn=cfg(curRoom),nn=cn.zones||4,sc=ecSampleCount();
