@@ -189,14 +189,13 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
 .day-note-header{display:flex;align-items:center;gap:7px;margin-bottom:5px;}
 .day-note-icon{font-size:12px;}
 .day-note-label{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;color:var(--amber);font-weight:600;}
-.day-note-edit{background:none;border:none;color:var(--blue-mid);font-family:var(--mono);font-size:10px;cursor:pointer;margin-left:auto;padding:2px 6px;border-radius:4px;}
-.day-note-edit:hover{background:var(--surface2);}
 .day-note-text{font-size:11px;color:var(--ink);line-height:1.5;white-space:pre-wrap;}
 .day-note-input{width:100%;background:var(--bg);border:1.5px solid var(--border);border-radius:6px;color:var(--ink);font-family:var(--mono);font-size:11px;padding:8px 10px;resize:vertical;min-height:50px;}
 .day-note-input:focus{outline:none;border-color:var(--blue-mid);}
-.day-note-add{margin-bottom:12px;}
-.day-note-add-btn{background:none;border:1.5px dashed var(--border);border-radius:9px;color:var(--ink-faint);font-family:var(--mono);font-size:10px;letter-spacing:.5px;padding:8px 14px;cursor:pointer;width:100%;text-align:left;transition:border-color .15s,color .15s;}
-.day-note-add-btn:hover{border-color:var(--blue-mid);color:var(--ink-mid);}
+.day-note-item{background:var(--surface);border:1.5px solid var(--border);border-radius:8px;padding:10px 14px;margin-bottom:8px;display:flex;align-items:flex-start;gap:12px;cursor:pointer;transition:border-color .15s;}
+.day-note-item:hover{border-color:var(--blue-mid);}
+.day-note-item-day{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--blue);white-space:nowrap;min-width:50px;}
+.day-note-item-text{font-family:var(--mono);font-size:11px;color:var(--ink);line-height:1.5;white-space:pre-wrap;flex:1;}
 
 /* ARCHIVES */
 .arc-card{background:var(--surface);border:1.5px solid var(--border);border-radius:10px;padding:12px 16px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
@@ -443,25 +442,13 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
       <button class="dnav" onclick="shiftWin(10)">&#8250;&#8250;</button>
       <span class="drlbl" id="drlbl"></span>
     </div>
-    <!-- PERMANENT DAY NOTE -->
+    <!-- PERMANENT DAY NOTE (read-only display) -->
     <div id="dayNoteBar" class="day-note-bar" style="display:none;">
       <div class="day-note-header">
         <span class="day-note-icon">&#128204;</span>
         <span class="day-note-label" id="dayNoteLabel">DAY NOTE</span>
-        <button class="day-note-edit" id="dayNoteEditBtn" onclick="toggleDayNoteEdit()">edit</button>
       </div>
       <div class="day-note-text" id="dayNoteText"></div>
-      <div class="day-note-editor" id="dayNoteEditor" style="display:none;">
-        <textarea class="day-note-input" id="dayNoteInput" placeholder="Add a permanent note for this cycle day (applies to all rooms, persists across cycles)..."></textarea>
-        <div style="display:flex;gap:6px;margin-top:6px;">
-          <button class="btn btn-b btn-sm" onclick="saveDayNote()">Save</button>
-          <button class="btn btn-g btn-sm" onclick="cancelDayNoteEdit()">Cancel</button>
-          <button class="btn btn-sm" onclick="deleteDayNote()" style="margin-left:auto;background:#3d1515;color:#e07070;border:1px solid #8b1a1a;font-size:10px;padding:4px 10px;">Remove</button>
-        </div>
-      </div>
-    </div>
-    <div id="dayNoteAdd" class="day-note-add" style="display:none;">
-      <button class="day-note-add-btn" onclick="toggleDayNoteEdit()">&#43; Add permanent note for Day <span id="dayNoteAddDay"></span></button>
     </div>
     <div>
       <div class="log-panel" style="margin-bottom:14px">
@@ -726,6 +713,24 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
       <button class="btn btn-b js-save-btn" onclick="saveSetup()">&#128190; SAVE SETUP</button>
       <span class="smsg" id="setupMsg"></span>
     </div>
+    <div class="sec" style="margin-top:24px">STEP 5 — PERMANENT DAY NOTES</div>
+    <div class="psub" style="margin-bottom:12px;font-size:10px;color:var(--ink-faint);letter-spacing:.5px;">Notes pinned to a cycle day. Shown on every room, persists across harvest resets.</div>
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap;">
+      <select class="hsel" id="dayNoteDay">
+        <option value="">Select a day...</option>
+      </select>
+      <button class="btn btn-b btn-sm" onclick="openDayNoteForDay()">Add / Edit Note</button>
+    </div>
+    <div id="dayNoteEditor" style="display:none;margin-bottom:14px;">
+      <div class="day-note-editor-label" id="dayNoteEditorLabel" style="font-family:var(--mono);font-size:10px;letter-spacing:1.5px;color:var(--amber);margin-bottom:6px;"></div>
+      <textarea class="day-note-input" id="dayNoteInput" placeholder="Write a permanent note for this day..."></textarea>
+      <div style="display:flex;gap:6px;margin-top:6px;">
+        <button class="btn btn-b btn-sm" onclick="saveDayNote()">Save</button>
+        <button class="btn btn-g btn-sm" onclick="closeDayNoteEditor()">Cancel</button>
+        <button class="btn btn-sm" id="dayNoteDeleteBtn" onclick="deleteDayNote()" style="margin-left:auto;background:#3d1515;color:#e07070;border:1px solid #8b1a1a;font-size:10px;padding:4px 10px;">Remove</button>
+      </div>
+    </div>
+    <div id="dayNotesList"></div>
   </div>
 
 </div>
@@ -1226,58 +1231,95 @@ function updateSubs(){
 // ============ PERMANENT DAY NOTES ============
 function renderDayNote(){
   var bar=document.getElementById('dayNoteBar');
-  var add=document.getElementById('dayNoteAdd');
-  if(!bar||!add)return;
+  if(!bar)return;
   var note=(store.dayNotes||{})[curDay]||'';
-  var editor=document.getElementById('dayNoteEditor');
-  if(editor)editor.style.display='none';
   if(note){
     bar.style.display='';
-    add.style.display='none';
     document.getElementById('dayNoteLabel').textContent='DAY '+curDay+' NOTE';
     document.getElementById('dayNoteText').textContent=note;
-    document.getElementById('dayNoteEditBtn').style.display='';
-    document.getElementById('dayNoteText').style.display='';
   } else {
     bar.style.display='none';
-    add.style.display='';
-    document.getElementById('dayNoteAddDay').textContent=curDay;
   }
 }
-function toggleDayNoteEdit(){
-  var bar=document.getElementById('dayNoteBar');
-  var add=document.getElementById('dayNoteAdd');
+var dayNoteEditingDay=null;
+function buildDayNoteDropdown(){
+  var sel=document.getElementById('dayNoteDay');
+  if(!sel)return;
+  sel.innerHTML='<option value="">Select a day...</option>';
+  for(var i=1;i<=DAYS;i++){
+    var has=(store.dayNotes||{})[i]?' *':'';
+    sel.innerHTML+='<option value="'+i+'">Day '+i+has+'</option>';
+  }
+}
+function openDayNoteForDay(){
+  var sel=document.getElementById('dayNoteDay');
+  var d=sel?parseInt(sel.value):0;
+  if(!d){return;}
+  dayNoteEditingDay=d;
   var editor=document.getElementById('dayNoteEditor');
   var input=document.getElementById('dayNoteInput');
-  bar.style.display='';
-  add.style.display='none';
-  document.getElementById('dayNoteLabel').textContent='DAY '+curDay+' NOTE';
-  document.getElementById('dayNoteText').style.display='none';
-  document.getElementById('dayNoteEditBtn').style.display='none';
+  var label=document.getElementById('dayNoteEditorLabel');
+  var delBtn=document.getElementById('dayNoteDeleteBtn');
+  var existing=(store.dayNotes||{})[d]||'';
+  label.textContent='DAY '+d+' NOTE';
+  input.value=existing;
+  delBtn.style.display=existing?'':'none';
   editor.style.display='';
-  input.value=(store.dayNotes||{})[curDay]||'';
   input.focus();
 }
 function saveDayNote(){
+  if(!dayNoteEditingDay)return;
   var input=document.getElementById('dayNoteInput');
   var val=(input?input.value:'').trim();
   if(!store.dayNotes)store.dayNotes={};
   if(val){
-    store.dayNotes[curDay]=val;
+    store.dayNotes[dayNoteEditingDay]=val;
   } else {
-    delete store.dayNotes[curDay];
+    delete store.dayNotes[dayNoteEditingDay];
   }
   save();
+  closeDayNoteEditor();
+  buildDayNoteDropdown();
+  renderDayNotesList();
+  renderDayPills();
   renderDayNote();
 }
-function cancelDayNoteEdit(){
-  renderDayNote();
+function closeDayNoteEditor(){
+  var editor=document.getElementById('dayNoteEditor');
+  if(editor)editor.style.display='none';
+  dayNoteEditingDay=null;
 }
 function deleteDayNote(){
+  if(!dayNoteEditingDay)return;
   if(!store.dayNotes)store.dayNotes={};
-  delete store.dayNotes[curDay];
+  delete store.dayNotes[dayNoteEditingDay];
   save();
+  closeDayNoteEditor();
+  buildDayNoteDropdown();
+  renderDayNotesList();
+  renderDayPills();
   renderDayNote();
+}
+function renderDayNotesList(){
+  var el=document.getElementById('dayNotesList');
+  if(!el)return;
+  var notes=store.dayNotes||{};
+  var keys=Object.keys(notes).map(Number).sort(function(a,b){return a-b;});
+  if(!keys.length){
+    el.innerHTML='<div style="font-size:11px;color:var(--ink-ghost);padding:8px 0;">No permanent notes yet.</div>';
+    return;
+  }
+  el.innerHTML=keys.map(function(d){
+    return '<div class="day-note-item" onclick="editDayNoteFromList('+d+')">'
+      +'<div class="day-note-item-day">Day '+d+'</div>'
+      +'<div class="day-note-item-text">'+escapeHtml(notes[d])+'</div>'
+      +'</div>';
+  }).join('');
+}
+function editDayNoteFromList(d){
+  var sel=document.getElementById('dayNoteDay');
+  if(sel)sel.value=d;
+  openDayNoteForDay();
 }
 
 // ============ ZONE ROWS ============
@@ -1499,6 +1541,8 @@ function renderSetup(){
   }).join('');
   renderCtrlCountGrid();
   refreshZN();
+  buildDayNoteDropdown();
+  renderDayNotesList();
 }
 function refreshZN(){
   var h='';
