@@ -93,6 +93,8 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
 .dpill.active{border-color:var(--blue);background:var(--blue);color:#fff;}
 .dpill.logged::after{content:'';position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--teal);}
 .dpill.active.logged::after{background:#5af0d6;}
+.dpill-note{position:absolute;top:1px;right:1px;width:5px;height:5px;border-radius:50%;background:#b89e6a;}
+.dpill.active .dpill-note{background:#f0d890;}
 .drlbl{font-size:10px;color:var(--ink-faint);letter-spacing:1px;white-space:nowrap;}
 
 /* LOG PANELS */
@@ -179,6 +181,28 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
 .ht td{padding:6px 10px;border-bottom:1px solid var(--surface2);color:var(--ink);white-space:nowrap;}
 .ht tr:hover td{background:var(--blue-light);}
 .nodata{text-align:center;padding:34px;color:var(--ink-faint);font-size:12px;}
+
+/* DAY NOTES */
+.day-note-bar{background:#2a2520;border:1.5px solid #4a3f35;border-radius:9px;padding:10px 14px;margin-bottom:12px;}
+.day-note-header{display:flex;align-items:center;gap:7px;margin-bottom:5px;}
+.day-note-icon{font-size:13px;}
+.day-note-label{font-family:var(--mono);font-size:10px;letter-spacing:1.5px;color:#b89e6a;font-weight:600;}
+.day-note-edit{background:none;border:none;color:#7a9ec2;font-family:var(--mono);font-size:10px;cursor:pointer;margin-left:auto;padding:2px 6px;border-radius:4px;}
+.day-note-edit:hover{background:#3a352f;}
+.day-note-text{font-size:12px;color:#e8dcc8;line-height:1.5;white-space:pre-wrap;}
+.day-note-input{width:100%;background:#1e1a16;border:1px solid #4a3f35;border-radius:6px;color:#e8dcc8;font-family:var(--mono);font-size:11px;padding:8px 10px;resize:vertical;min-height:50px;}
+.day-note-input:focus{outline:none;border-color:#b89e6a;}
+.day-note-add{margin-bottom:12px;}
+.day-note-add-btn{background:none;border:1.5px dashed #4a3f35;border-radius:9px;color:#7a7060;font-family:var(--mono);font-size:11px;padding:8px 14px;cursor:pointer;width:100%;text-align:left;transition:border-color .15s,color .15s;}
+.day-note-add-btn:hover{border-color:#b89e6a;color:#b89e6a;}
+
+/* ARCHIVES */
+.arc-card{background:var(--surface);border:1.5px solid var(--border);border-radius:10px;padding:14px 18px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+.arc-card:hover{border-color:var(--blue);}
+.arc-name{font-family:var(--display);font-size:13px;font-weight:700;color:var(--ink);}
+.arc-meta{font-family:var(--mono);font-size:10px;color:var(--ink-faint);letter-spacing:.5px;}
+.arc-actions{display:flex;gap:6px;}
+.arc-empty{font-size:11px;color:var(--ink-ghost);padding:18px 0;}
 
 /* NOTES VIEW */
 .nv{background:var(--surface);border:1.5px solid var(--border);border-radius:12px;overflow:hidden;}
@@ -417,6 +441,26 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
       <button class="dnav" onclick="shiftWin(10)">&#8250;&#8250;</button>
       <span class="drlbl" id="drlbl"></span>
     </div>
+    <!-- PERMANENT DAY NOTE -->
+    <div id="dayNoteBar" class="day-note-bar" style="display:none;">
+      <div class="day-note-header">
+        <span class="day-note-icon">&#128204;</span>
+        <span class="day-note-label" id="dayNoteLabel">DAY NOTE</span>
+        <button class="day-note-edit" id="dayNoteEditBtn" onclick="toggleDayNoteEdit()">edit</button>
+      </div>
+      <div class="day-note-text" id="dayNoteText"></div>
+      <div class="day-note-editor" id="dayNoteEditor" style="display:none;">
+        <textarea class="day-note-input" id="dayNoteInput" placeholder="Add a permanent note for this cycle day (applies to all rooms, persists across cycles)..."></textarea>
+        <div style="display:flex;gap:6px;margin-top:6px;">
+          <button class="btn btn-b btn-sm" onclick="saveDayNote()">Save</button>
+          <button class="btn btn-g btn-sm" onclick="cancelDayNoteEdit()">Cancel</button>
+          <button class="btn btn-sm" onclick="deleteDayNote()" style="margin-left:auto;background:#3d1515;color:#e07070;border:1px solid #8b1a1a;font-size:10px;padding:4px 10px;">Remove</button>
+        </div>
+      </div>
+    </div>
+    <div id="dayNoteAdd" class="day-note-add" style="display:none;">
+      <button class="day-note-add-btn" onclick="toggleDayNoteEdit()">&#43; Add permanent note for Day <span id="dayNoteAddDay"></span></button>
+    </div>
     <div>
       <div class="log-panel" style="margin-bottom:14px">
         <div class="phead">
@@ -552,6 +596,11 @@ body{background:var(--bg);color:var(--ink);font-family:var(--mono);min-height:10
         </tr></thead>
         <tbody id="histBody"></tbody>
       </table>
+    </div>
+    <!-- PAST CYCLES ARCHIVE -->
+    <div id="archiveSection" style="margin-top:28px;">
+      <div style="font-family:var(--display);font-size:14px;font-weight:700;letter-spacing:1px;margin-bottom:12px;color:var(--ink);">PAST CYCLES</div>
+      <div id="archiveList"></div>
     </div>
   </div>
 
@@ -750,7 +799,7 @@ if(hasSupabaseConfig()&&window.supabase&&window.supabase.createClient){
 }
 
 function createEmptyStore(){
-  return {config:{},logs:{},tasks:{},flipDates:{},ecRange:{min:4,max:6}};
+  return {config:{},logs:{},tasks:{},flipDates:{},ecRange:{min:4,max:6},archives:[],dayNotes:{}};
 }
 
 var store=createEmptyStore();
@@ -783,6 +832,8 @@ function normalizeStore(){
   if(!store.ecRange||typeof store.ecRange!=='object')store.ecRange={min:4,max:6};
   if(typeof store.ecRange.min!=='number')store.ecRange.min=parseFloat(store.ecRange.min)||4;
   if(typeof store.ecRange.max!=='number')store.ecRange.max=parseFloat(store.ecRange.max)||6;
+  if(!Array.isArray(store.archives))store.archives=[];
+  if(!store.dayNotes||typeof store.dayNotes!=='object')store.dayNotes={};
 }
 
 function resetStore(){
@@ -1107,7 +1158,7 @@ function showTab(t){
   closeHeaderNav();
   closeAccountMenu();
   if(t==='overview') renderOverview();
-  if(t==='history'){buildHFilters();renderHistory();}
+  if(t==='history'){buildHFilters();renderHistory();renderArchives();}
   if(t==='notes'){buildNvFilters();renderNotes();}
   if(t==='ec'){initECTab();}
   if(t==='calendar'){initCalendar();}
@@ -1151,7 +1202,8 @@ function renderDayPills(){
   var h='';
   for(var d=winStart;d<=end;d++){
     var logged=!!getLog(curRoom,d);
-    h+='<div class="dpill'+(d===curDay?' active':'')+(logged?' logged':'')+'" onclick="pickDay('+d+')">'+d+'</div>';
+    var hasNote=!!(store.dayNotes&&store.dayNotes[d]);
+    h+='<div class="dpill'+(d===curDay?' active':'')+(logged?' logged':'')+(hasNote?' has-note':'')+'" onclick="pickDay('+d+')">'+d+(hasNote?'<span class="dpill-note"></span>':'')+'</div>';
   }
   document.getElementById('dpills').innerHTML=h;
   document.getElementById('drlbl').textContent='DAYS '+winStart+'–'+end+' OF 60';
@@ -1166,6 +1218,64 @@ function shiftWin(n){
 function updateSubs(){
   document.getElementById('iSub').textContent='ROOM '+curRoom+' · DAY '+curDay;
   document.getElementById('eSub').textContent='ROOM '+curRoom+' · DAY '+curDay;
+  renderDayNote();
+}
+
+// ============ PERMANENT DAY NOTES ============
+function renderDayNote(){
+  var bar=document.getElementById('dayNoteBar');
+  var add=document.getElementById('dayNoteAdd');
+  if(!bar||!add)return;
+  var note=(store.dayNotes||{})[curDay]||'';
+  var editor=document.getElementById('dayNoteEditor');
+  if(editor)editor.style.display='none';
+  if(note){
+    bar.style.display='';
+    add.style.display='none';
+    document.getElementById('dayNoteLabel').textContent='DAY '+curDay+' NOTE';
+    document.getElementById('dayNoteText').textContent=note;
+    document.getElementById('dayNoteEditBtn').style.display='';
+    document.getElementById('dayNoteText').style.display='';
+  } else {
+    bar.style.display='none';
+    add.style.display='';
+    document.getElementById('dayNoteAddDay').textContent=curDay;
+  }
+}
+function toggleDayNoteEdit(){
+  var bar=document.getElementById('dayNoteBar');
+  var add=document.getElementById('dayNoteAdd');
+  var editor=document.getElementById('dayNoteEditor');
+  var input=document.getElementById('dayNoteInput');
+  bar.style.display='';
+  add.style.display='none';
+  document.getElementById('dayNoteLabel').textContent='DAY '+curDay+' NOTE';
+  document.getElementById('dayNoteText').style.display='none';
+  document.getElementById('dayNoteEditBtn').style.display='none';
+  editor.style.display='';
+  input.value=(store.dayNotes||{})[curDay]||'';
+  input.focus();
+}
+function saveDayNote(){
+  var input=document.getElementById('dayNoteInput');
+  var val=(input?input.value:'').trim();
+  if(!store.dayNotes)store.dayNotes={};
+  if(val){
+    store.dayNotes[curDay]=val;
+  } else {
+    delete store.dayNotes[curDay];
+  }
+  save();
+  renderDayNote();
+}
+function cancelDayNoteEdit(){
+  renderDayNote();
+}
+function deleteDayNote(){
+  if(!store.dayNotes)store.dayNotes={};
+  delete store.dayNotes[curDay];
+  save();
+  renderDayNote();
 }
 
 // ============ ZONE ROWS ============
@@ -1431,9 +1541,49 @@ function saveSetup(){
 }
 
 // ============ RESET ROOM ============
+function archiveCycle(r){
+  var flip=store.flipDates&&store.flipDates[r];
+  var roomLogs={};
+  Object.keys(store.logs||{}).forEach(function(key){
+    var log=store.logs[key];
+    if(log&&log.room===r)roomLogs[key]=JSON.parse(JSON.stringify(log));
+  });
+  if(!Object.keys(roomLogs).length)return;
+  // Build date range label
+  var startStr='unknown', endStr='unknown';
+  if(flip){
+    var parts=flip.split('-');
+    var fd=new Date(parseInt(parts[0]),parseInt(parts[1])-1,parseInt(parts[2]));
+    var ed=new Date(fd.getTime()+(DAYS-1)*24*60*60*1000);
+    startStr=formatArchiveDate(fd);
+    endStr=formatArchiveDate(ed);
+  } else {
+    // No flip date — use today as end
+    var t=new Date();
+    startStr='unknown';
+    endStr=formatArchiveDate(t);
+  }
+  var name='Room '+r+' — '+startStr+' to '+endStr;
+  if(!Array.isArray(store.archives))store.archives=[];
+  store.archives.push({
+    name:name,
+    room:r,
+    flipDate:flip||'',
+    startDate:startStr,
+    endDate:endStr,
+    archivedAt:new Date().toISOString(),
+    config:JSON.parse(JSON.stringify(store.config[r]||{})),
+    logs:roomLogs
+  });
+}
+function formatArchiveDate(d){
+  var months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return months[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear();
+}
 function confirmReset(r){
   if(syncInFlight)return;
-  if(!confirm('Reset Room '+r+'?\n\nThis will permanently delete all '+getLogsArray().filter(function(l){return l.room===r;}).length+' log entries for this room and restart from Day 1.\n\nThis cannot be undone.')){return;}
+  if(!confirm('Reset Room '+r+'?\n\nThis will archive all '+getLogsArray().filter(function(l){return l.room===r;}).length+' log entries for this room, then restart from Day 1.\n\nThe archived cycle will be available in the History tab.')){return;}
+  archiveCycle(r);
   Object.keys(store.logs||{}).forEach(function(key){
     var log=store.logs[key];
     if(log&&log.room===r)delete store.logs[key];
@@ -1622,6 +1772,80 @@ function exportCSV(){
   a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
   a.download='irrigation_log.csv';
   a.click();
+}
+
+// ============ ARCHIVES ============
+function renderArchives(){
+  var el=document.getElementById('archiveList');
+  if(!el)return;
+  var archives=store.archives||[];
+  if(!archives.length){
+    el.innerHTML='<div class="arc-empty">No archived cycles yet. When you harvest-reset a room, its cycle data will be saved here.</div>';
+    return;
+  }
+  el.innerHTML=archives.slice().reverse().map(function(arc,ri){
+    var idx=archives.length-1-ri;
+    var logCount=Object.keys(arc.logs||{}).length;
+    return '<div class="arc-card">'
+      +'<div><div class="arc-name">'+escapeHtml(arc.name)+'</div>'
+      +'<div class="arc-meta">'+logCount+' log entries &middot; archived '+new Date(arc.archivedAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+'</div></div>'
+      +'<div class="arc-actions">'
+      +'<button class="btn btn-g btn-sm" onclick="exportArchiveCSV('+idx+')">&#8595; CSV</button>'
+      +'<button class="btn btn-g btn-sm" onclick="exportArchiveJSON('+idx+')">&#8595; JSON</button>'
+      +'<button class="btn btn-sm js-sync-mutation" onclick="deleteArchive('+idx+')" style="background:#3d1515;color:#e07070;border:1px solid #8b1a1a;font-size:10px;padding:5px 10px;">&#10005;</button>'
+      +'</div></div>';
+  }).join('');
+}
+function exportArchiveCSV(idx){
+  var arc=(store.archives||[])[idx];
+  if(!arc)return;
+  var logs=Object.values(arc.logs||{}).sort(function(a,b){return a.room-b.room||a.day-b.day;});
+  var rows=[['Room','Day','Zone','Duration (min)','EC-a','EC-b','EC-c','EC-d','EC AVG','Controller Settings','Notes']];
+  logs.forEach(function(log){
+    var c=arc.config||{};
+    var n=Math.max((log.zones||[]).length,(log.ecRunoff||[]).length,c.zones||4);
+    for(var i=0;i<n;i++){
+      var nm=(c.zoneNames||[])[i]||'Zone '+(i+1);
+      var z=(log.zones||[])[i]||{};
+      var ec=(log.ecRunoff||[])[i]||{};
+      var samples=ec.samples&&ec.samples.length?ec.samples:[ec.a,ec.b,ec.c,ec.d];
+      var sampleVals=samples.map(function(v){
+        if(v===''||v===undefined||v===null)return '';
+        var num=parseFloat(v);
+        return isNaN(num)?'':num.toFixed(2);
+      });
+      while(sampleVals.length<4)sampleVals.push('');
+      var avg=ecAvgFromRecord(ec);
+      rows.push(['RM '+log.room,log.day,nm,z.dur||'',
+        sampleVals[0],sampleVals[1],sampleVals[2],sampleVals[3],isNaN(avg)?'':avg.toFixed(2),
+        i===0?(log.ctrl?ctrlToString(log.ctrl):''):'',
+        i===0?(log.notes||''):'']);
+    }
+  });
+  var csv=rows.map(function(r){return r.map(function(v){return '"'+v+'"';}).join(',');}).join('\n');
+  var a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  var safeName=arc.name.replace(/[^a-zA-Z0-9 _-]/g,'').replace(/\s+/g,'_');
+  a.download=safeName+'.csv';
+  a.click();
+}
+function exportArchiveJSON(idx){
+  var arc=(store.archives||[])[idx];
+  if(!arc)return;
+  var json=JSON.stringify(arc,null,2);
+  var a=document.createElement('a');
+  a.href='data:application/json;charset=utf-8,'+encodeURIComponent(json);
+  var safeName=arc.name.replace(/[^a-zA-Z0-9 _-]/g,'').replace(/\s+/g,'_');
+  a.download=safeName+'.json';
+  a.click();
+}
+function deleteArchive(idx){
+  var arc=(store.archives||[])[idx];
+  if(!arc)return;
+  if(!confirm('Delete archived cycle "'+arc.name+'"?\n\nThis cannot be undone.'))return;
+  store.archives.splice(idx,1);
+  save();
+  renderArchives();
 }
 
 // ============ EC TREND ============
