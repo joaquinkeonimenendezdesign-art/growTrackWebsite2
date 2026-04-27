@@ -1368,7 +1368,7 @@ function updateZonePrevRefs(){
 
 // ============ EC RUNOFF ROWS ============
 function ecSampleCount(){
-  return curDay<=21 ? 4 : 2;
+  return 4;
 }
 function getECRange(){
   // Read from DOM if available (EC Trend tab), otherwise fall back to store, then hardcoded defaults
@@ -1408,7 +1408,7 @@ function renderECRows(){
   document.getElementById('ecrows').innerHTML=h;
   // Update subheading
   var sub=document.getElementById('ecSub');
-  if(sub) sub.textContent='ROOM '+curRoom+' · DAY '+curDay+' · up to '+sc+' samples per zone'+(curDay<=21?' (days 1–21)':' (days 22–60)');
+  if(sub) sub.textContent='ROOM '+curRoom+' · DAY '+curDay+' · up to '+sc+' samples per zone';
 }
 function calcAvg(i){
   var sc=ecSampleCount();
